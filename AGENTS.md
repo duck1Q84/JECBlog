@@ -35,7 +35,7 @@ The application uses a frontend-backend separated architecture.
 
 ### Database
 
-- MySQL 8.x
+- Microsoft SQL Server (Server: `10.32.97.1\Web`; Database: `25jn0135`; SQL Server Authentication). Use DB_URL, DB_USERNAME and DB_PASSWORD environment variables; never commit real credentials.
 
 ---
 
@@ -200,17 +200,24 @@ The backend stores Markdown source text.
 
 ## Database Rules
 
+Prefer Spring Data JPA / Hibernate for database access.
+MySQL-specific SQL is prohibited. Any native SQL must be compatible with Microsoft SQL Server.
+Never modify or delete existing school practice tables or their data. JECBlog may create only its own project tables.
 Use snake_case for database table and column names.
+All JECBlog tables, including join tables, must use the jecblog_ prefix.
+Before adding an entity or enabling ddl-auto=update, inspect existing table names in the target schema and confirm no collision with unrelated school tables.
+Use explicit @Table and @JoinTable names. Never map unrelated existing tables.
+Do not create a new database or drop existing school tables. Never use create/create-drop against the school database; create-drop is allowed only for isolated H2 tests.
 
 Examples:
 
-users
-articles
-categories
-tags
-article_tags
-comments
-likes
+jecblog_users
+jecblog_articles
+jecblog_categories
+jecblog_tags
+jecblog_article_tags
+jecblog_comments
+jecblog_likes
 
 Examples of column names:
 

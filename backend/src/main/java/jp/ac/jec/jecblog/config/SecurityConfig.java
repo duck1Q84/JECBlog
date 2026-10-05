@@ -40,6 +40,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(paths.matcher(HttpMethod.POST, "/api/auth/register"),
                                 paths.matcher(HttpMethod.POST, "/api/auth/login")).permitAll()
+                        .requestMatchers(paths.matcher(HttpMethod.GET, "/api/articles"),
+                                paths.matcher(HttpMethod.GET, "/api/articles/{id}")).permitAll()
                         .anyRequest().authenticated())
                 // API authentication uses only an explicit Authorization header, never session cookies.
                 .csrf(AbstractHttpConfigurer::disable)

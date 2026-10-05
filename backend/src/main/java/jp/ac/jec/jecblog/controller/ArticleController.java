@@ -1,0 +1,53 @@
+package jp.ac.jec.jecblog.controller;
+
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import jp.ac.jec.jecblog.dto.ArticleRequest;
+import jp.ac.jec.jecblog.dto.ArticleResponse;
+import jp.ac.jec.jecblog.service.ArticleService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/articles")
+@RequiredArgsConstructor
+public class ArticleController {
+    private final ArticleService articleService;
+
+    @GetMapping
+    public List<ArticleResponse> list(@AuthenticationPrincipal Jwt jwt) {
+        return articleService.list(userId(jwt));
+    }
+
+    @GetMapping("/{id}")
+    public ArticleResponse get(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return articleService.get(id, userId(jwt));
+    }
+
+    @PostMapping
+    public ResponseEntity<ArticleResponse> create(@Valid @RequestBody ArticleRequest request,
+                                                   @AuthenticationPrincipal Jwt jwt) {
+        ArticleResponse article = articleService.create(request, userId(jwt));
+        return ResponseEntity.created(URI.create("/api/articles/" + article.id())).body(article);
+    }
+
+    @PutMapping("/{id}")
+    public ArticleResponse update(@PathVariable Long id, @Valid @RequestBody ArticleRequest request,
+                                  @AuthenticationPrincipal Jwt jwt) {
+        return articleService.update(id, request, userId(jwt));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        articleService.delete(id, userId(jwt));
+    }
+
+    private Long userId(Jwt jwt) {
+        return jwt == null ? null : Long.valueOf(jwt.getSubject());
+    }
+}

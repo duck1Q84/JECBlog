@@ -2,7 +2,7 @@
 
 卒業制作プロジェクト：多用户技术博客系统。
 
-当前已实现后端用户注册、登录和 JWT Bearer 认证。接口说明见 [注册文档](docs/registration.md) 和 [登录与 JWT 文档](docs/authentication.md)。文章、评论、点赞、管理功能和 Refresh Token 尚未实现。
+当前已实现后端用户注册、登录和 JWT Bearer 认证。接口说明见 [注册文档](docs/registration.md) 和 [登录与 JWT 文档](docs/authentication.md)。文章基础 CRUD 已实现，见 [文章接口与权限说明](docs/articles.md) 和 [REST Client 请求集](docs/articles.http)。评论、点赞、管理功能和 Refresh Token 尚未实现。
 
 ## 技术栈与目录
 
@@ -53,7 +53,7 @@ Spring Boot 不自动读取 `.env` 文件。HTTP 端口默认 `8080`，可通过
 
 ### 表名与开发环境 DDL
 
-当前开发配置为 `spring.jpa.hibernate.ddl-auto=update`。登录与 JWT 功能未修改实体或表结构；学校环境的 `dbo.jecblog_users` 已创建，请勿重复执行建表脚本。
+当前开发配置为 `spring.jpa.hibernate.ddl-auto=update`。文章功能新增 dbo.jecblog_articles，启动时由 Hibernate 创建；学校环境的 `dbo.jecblog_users` 已创建，请勿重复执行建表脚本。
 首次启动注册功能前，在 SSMS 选择 `25jn0135` 并检查表名，再执行 [建表脚本](docs/sql/001_create_jecblog_users.sql)，只创建 `dbo.jecblog_users`。脚本遇到同名对象会停止，不修改现有对象；具体步骤见 [注册文档](docs/registration.md)。
 后续所有实体表、关联表必须使用 `jecblog_` 前缀（如 `jecblog_users`、`jecblog_article_tags`），
 通过 `@Table`、`@JoinTable` 显式声明，并在建表前检查实际 schema 下是否已有同名表。
@@ -85,7 +85,7 @@ ORDER BY TABLE_SCHEMA, TABLE_NAME;
    并出现 `Started JecBlogApplication`，且没有登录失败、网络连接或数据库访问错误。
    若连接失败，请核对实例名 `Web`、账号和数据库权限；若需端口连接，请向学校确认实际端口，不要自行猜测。
 
-Spring Security 匿名开放 `POST /api/auth/register` 和 `POST /api/auth/login`，其他请求默认需要 `Authorization: Bearer <accessToken>`。认证为无状态，不启用登录页、HTTP Basic 或 Cookie/Session 认证。
+Spring Security 匿名开放 `POST /api/auth/register` 和 `POST /api/auth/login`，文章列表和详情 GET 也允许匿名访问，但只返回已发布文章；登录作者可查看自己的草稿。其他请求默认需要 `Authorization: Bearer <accessToken>`。认证为无状态，不启用登录页、HTTP Basic 或 Cookie/Session 认证。
 本次 H2 测试不验证真实 SQL Server 连通性或账号权限。
 
 ## 前端启动（另开 PowerShell）

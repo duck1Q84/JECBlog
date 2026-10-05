@@ -1,0 +1,111 @@
+@baseUrl = http://localhost:8080
+@aliceEmail = article-alice@example.com
+@bobEmail = article-bob@example.com
+# Replace locally with a dedicated test password (8-72 UTF-8 bytes). Never commit real credentials.
+@password = TestPass123!
+
+### 1. Register Alice (201; if already registered, 409, continue to login)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{"email":"{{aliceEmail}}","password":"{{password}}","displayName":"Article Alice"}
+
+### 2. Register Bob (201; if already registered, 409, continue to login)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{"email":"{{bobEmail}}","password":"{{password}}","displayName":"Article Bob"}
+
+### 3. Login Alice (200)
+# @name aliceLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{aliceEmail}}","password":"{{password}}"}
+
+### 4. Login Bob (200)
+# @name bobLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{bobEmail}}","password":"{{password}}"}
+
+### 5. Alice creates a draft (201); author always comes from Alice's JWT
+# @name createDraft
+POST {{baseUrl}}/api/articles
+Authorization: Bearer {{aliceLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"My first article","content":"# Hello\n\nMarkdown source.","status":"DRAFT"}
+
+### 6. Guest list (200): published articles only; draft above must be absent
+GET {{baseUrl}}/api/articles
+
+### 7. Alice list (200): published articles plus Alice's drafts
+GET {{baseUrl}}/api/articles
+Authorization: Bearer {{aliceLogin.response.body.$.accessToken}}
+
+### 8. Alice reads her draft (200)
+GET {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+Authorization: Bearer {{aliceLogin.response.body.$.accessToken}}
+
+### 9. Guest cannot read draft (404)
+GET {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+
+### 10. Bob cannot read Alice's draft (404)
+GET {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+Authorization: Bearer {{bobLogin.response.body.$.accessToken}}
+
+### 11. Bob cannot edit Alice's article (403)
+PUT {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+Authorization: Bearer {{bobLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"Unauthorized edit","content":"Must not be saved","status":"PUBLISHED"}
+
+### 12. Bob cannot delete Alice's article (403)
+DELETE {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+Authorization: Bearer {{bobLogin.response.body.$.accessToken}}
+
+### 13. Guest cannot create (401)
+POST {{baseUrl}}/api/articles
+Content-Type: application/json
+
+{"title":"Guest","content":"Must not be saved","status":"DRAFT"}
+
+### 14. Guest cannot edit (401)
+PUT {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+Content-Type: application/json
+
+{"title":"Guest edit","content":"Must not be saved","status":"PUBLISHED"}
+
+### 15. Guest cannot delete (401)
+DELETE {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+
+### 16. Invalid JWT (401)
+GET {{baseUrl}}/api/articles
+Authorization: Bearer invalid
+
+### 17. Invalid input (400)
+POST {{baseUrl}}/api/articles
+Authorization: Bearer {{aliceLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"","content":"Body","status":"DRAFT"}
+
+### 18. Alice publishes her article (200)
+PUT {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+Authorization: Bearer {{aliceLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"Published article","content":"# Published\n\nUpdated Markdown.","status":"PUBLISHED"}
+
+### 19. Guest can now read it (200)
+GET {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+
+### 20. Alice deletes her article (204, no body)
+DELETE {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}
+Authorization: Bearer {{aliceLogin.response.body.$.accessToken}}
+
+### 21. Deleted article (404)
+GET {{baseUrl}}/api/articles/{{createDraft.response.body.$.id}}

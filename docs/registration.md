@@ -1,6 +1,6 @@
 # 用户注册
 
-仅实现 `POST /api/auth/register`。不提供登录、JWT 或文章接口。
+本文说明 `POST /api/auth/register`。登录与 JWT 认证见 [登录文档](authentication.md)。
 Controller 只调用 Service；Entity 不直接返回给客户端。
 
 ## 数据库准备
@@ -8,7 +8,7 @@ Controller 只调用 Service；Entity 不直接返回给客户端。
 目标：Microsoft SQL Server，Server `10.32.97.1\Web`，Database `25jn0135`。
 使用 SQL Server Authentication，凭据通过 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 传入。
 
-当前自动化工具进程未配置这些环境变量，因此本次未连接学校数据库或执行建表。
+学校环境已完成建表并验证注册成功。以下建表步骤仅供首次部署参考，现有环境不要重复执行。
 在 SSMS 中选择 `25jn0135`，先执行只读检查：
 
 ```sql
@@ -24,7 +24,7 @@ ORDER BY TABLE_SCHEMA, TABLE_NAME;
 如果同名对象已存在，先核实归属与结构，不要删除、覆盖或用 ddl-auto=update 修改它。
 账号需要目标 schema 的建表权限；无权限时请联系学校管理员。
 
-应用保持 `ddl-auto=validate`，首次启动必须先建表。它只校验映射，不修改学校表。
+当前开发配置为 `ddl-auto=update`，只应映射项目自己的表；学校现有练习表不得映射或修改。已创建的项目表不需要重复建表。
 测试只操作独立 H2 内存数据库，不操作学校数据库。
 
 | 列 | SQL Server 类型 | 约束/含义 |
@@ -49,6 +49,13 @@ $env:DB_URL = 'jdbc:sqlserver://10.32.97.1;instanceName=Web;databaseName=25jn013
 $env:DB_USERNAME = Read-Host 'SQL Server 用户名'
 $dbCredential = Get-Credential -UserName $env:DB_USERNAME -Message '输入 SQL Server 密码'
 $env:DB_PASSWORD = $dbCredential.GetNetworkCredential().Password
+# JWT_SECRET is a Base64-encoded random key. Reuse the existing secret when set.
+if (-not $env:JWT_SECRET) {
+    $jwtKeyBytes = New-Object byte[] 32
+    $jwtRng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $jwtRng.GetBytes($jwtKeyBytes) } finally { $jwtRng.Dispose() }
+    $env:JWT_SECRET = [Convert]::ToBase64String($jwtKeyBytes)
+}
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -56,7 +63,7 @@ $env:DB_PASSWORD = $dbCredential.GetNetworkCredential().Password
 
 ## 请求与校验
 
-Content-Type：`application/json`。无需登录、Token 或 CSRF token；仅此注册 POST 被豁免 CSRF。
+Content-Type：`application/json`。注册和登录无需 Token。API 使用显式 Bearer Header 和无状态认证，不使用 Cookie/Session 认证，因此不要求 CSRF token。
 其他请求仍受 Spring Security 保护。请求不接受角色赋值，服务端固定设置 USER。
 
 - email：必填、有效邮箱格式、最多 254 字符；首尾空白移除、转小写后校验。

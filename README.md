@@ -2,7 +2,7 @@
 
 卒業制作プロジェクト：多用户技术博客系统。
 
-当前已实现后端用户注册接口；登录、JWT、文章、评论、点赞和管理功能尚未实现。注册接口说明及手动测试见 [注册文档](docs/registration.md)。
+当前已实现后端用户注册、登录和 JWT Bearer 认证。接口说明见 [注册文档](docs/registration.md) 和 [登录与 JWT 文档](docs/authentication.md)。文章、评论、点赞、管理功能和 Refresh Token 尚未实现。
 
 ## 技术栈与目录
 
@@ -34,10 +34,17 @@ $env:DB_URL = 'jdbc:sqlserver://10.32.97.1;instanceName=Web;databaseName=25jn013
 $env:DB_USERNAME = Read-Host 'SQL Server 用户名'
 $dbCredential = Get-Credential -UserName $env:DB_USERNAME -Message '输入 SQL Server 密码'
 $env:DB_PASSWORD = $dbCredential.GetNetworkCredential().Password
+# JWT_SECRET is a Base64-encoded random key. Reuse the existing secret when set.
+if (-not $env:JWT_SECRET) {
+    $jwtKeyBytes = New-Object byte[] 32
+    $jwtRng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $jwtRng.GetBytes($jwtKeyBytes) } finally { $jwtRng.Dispose() }
+    $env:JWT_SECRET = [Convert]::ToBase64String($jwtKeyBytes)
+}
 .\mvnw.cmd spring-boot:run
 ```
 
-`DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 均为必填环境变量，不写入仓库。
+`DB_URL`、`DB_USERNAME`、`DB_PASSWORD`、`JWT_SECRET` 均为必填环境变量，不写入仓库。JWT_SECRET 必须为至少 32 个随机字节的 Base64 编码，缺失或过短会启动失败。JWT 默认有效期 3600 秒，可用 `JWT_EXPIRATION_SECONDS` 设置为 60–86400 秒。重启时复用相同密钥；替换密钥会使旧 Token 失效。
 Spring Boot 不自动读取 `.env` 文件。HTTP 端口默认 `8080`，可通过 `SERVER_PORT` 修改，
 与 SQL Server 端口无关。JDBC 驱动和 Hibernate 方言根据连接自动识别；驱动版本由 Spring Boot 管理。
 
@@ -46,7 +53,7 @@ Spring Boot 不自动读取 `.env` 文件。HTTP 端口默认 `8080`，可通过
 
 ### 表名与开发环境 DDL
 
-默认保留 `spring.jpa.hibernate.ddl-auto=validate`，不自动修改数据库结构。
+当前开发配置为 `spring.jpa.hibernate.ddl-auto=update`。登录与 JWT 功能未修改实体或表结构；学校环境的 `dbo.jecblog_users` 已创建，请勿重复执行建表脚本。
 首次启动注册功能前，在 SSMS 选择 `25jn0135` 并检查表名，再执行 [建表脚本](docs/sql/001_create_jecblog_users.sql)，只创建 `dbo.jecblog_users`。脚本遇到同名对象会停止，不修改现有对象；具体步骤见 [注册文档](docs/registration.md)。
 后续所有实体表、关联表必须使用 `jecblog_` 前缀（如 `jecblog_users`、`jecblog_article_tags`），
 通过 `@Table`、`@JoinTable` 显式声明，并在建表前检查实际 schema 下是否已有同名表。
@@ -78,7 +85,7 @@ ORDER BY TABLE_SCHEMA, TABLE_NAME;
    并出现 `Started JecBlogApplication`，且没有登录失败、网络连接或数据库访问错误。
    若连接失败，请核对实例名 `Web`、账号和数据库权限；若需端口连接，请向学校确认实际端口，不要自行猜测。
 
-Spring Security 仅匿名开放 `POST /api/auth/register`，其他请求拒绝访问（401/403）；未启用登录页或 HTTP Basic。注册不会建立登录状态。
+Spring Security 匿名开放 `POST /api/auth/register` 和 `POST /api/auth/login`，其他请求默认需要 `Authorization: Bearer <accessToken>`。认证为无状态，不启用登录页、HTTP Basic 或 Cookie/Session 认证。
 本次 H2 测试不验证真实 SQL Server 连通性或账号权限。
 
 ## 前端启动（另开 PowerShell）

@@ -3,13 +3,15 @@ package jp.ac.jec.jecblog.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jp.ac.jec.jecblog.dto.ApiError;
 import org.springframework.context.annotation.*;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
+import org.springframework.http.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.web.*;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
@@ -20,27 +22,37 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper mapper) throws Exception {
-        var register = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/register");
+    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper mapper,
+                                           JwtAuthenticationConverter converter) throws Exception {
+        var paths = PathPatternRequestMatcher.withDefaults();
+        AuthenticationEntryPoint unauthorized = (request, response, exception) -> {
+            response.setStatus(401);
+            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            mapper.writeValue(response.getOutputStream(), ApiError.of("UNAUTHORIZED", "Authentication required"));
+        };
+        AccessDeniedHandler forbidden = (request, response, exception) -> {
+            response.setStatus(403);
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            mapper.writeValue(response.getOutputStream(), ApiError.of("FORBIDDEN", "Access denied"));
+        };
         return http
-                .authorizeHttpRequests(auth -> auth.requestMatchers(register).permitAll().anyRequest().denyAll())
-                // This endpoint creates an account only; it does not authenticate or create a login session.
-                .csrf(csrf -> csrf.ignoringRequestMatchers(register))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(paths.matcher(HttpMethod.POST, "/api/auth/register"),
+                                paths.matcher(HttpMethod.POST, "/api/auth/login")).permitAll()
+                        .anyRequest().authenticated())
+                // API authentication uses only an explicit Authorization header, never session cookies.
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
-                .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint((request, response, exception) -> {
-                            response.setStatus(401);
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            mapper.writeValue(response.getOutputStream(), ApiError.of("UNAUTHORIZED", "Authentication required"));
-                        })
-                        .accessDeniedHandler((request, response, exception) -> {
-                            response.setStatus(403);
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            mapper.writeValue(response.getOutputStream(), ApiError.of("FORBIDDEN", "Access denied"));
-                        }))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
+                // Installs Spring Security's BearerTokenAuthenticationFilter and JwtAuthenticationProvider.
+                .oauth2ResourceServer(resource -> resource
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(converter))
+                        .authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
                 .build();
     }
 }

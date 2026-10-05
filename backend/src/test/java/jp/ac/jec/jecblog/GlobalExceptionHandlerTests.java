@@ -16,7 +16,7 @@ class GlobalExceptionHandlerTests {
     void internalErrorsReturnGenericResponseWithoutSensitiveDetails() throws Exception {
         UserService service = mock(UserService.class);
         when(service.register(any())).thenThrow(new RuntimeException("database password and SQL details"));
-        var mvc = MockMvcBuilders.standaloneSetup(new AuthController(service))
+        var mvc = MockMvcBuilders.standaloneSetup(new AuthController(service, mock(jp.ac.jec.jecblog.service.AuthService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"test@example.com\",\"password\":\"TestPass123!\",\"displayName\":\"Student\"}"))

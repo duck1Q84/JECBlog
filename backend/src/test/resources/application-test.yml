@@ -7,3 +7,8 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+app:
+  jwt:
+    # Ephemeral test-only secret; no production key or hard-coded secret is used.
+    secret: ${random.value}${random.value}
+    expiration-seconds: 3600

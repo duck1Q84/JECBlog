@@ -1,0 +1,13 @@
+### Register
+### Login
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test1@example.com",
+  "password": "Test1234!"
+}
+
+### 3. Protected API Test
+GET http://localhost:8080/api/test/protected
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqZWNibG9nIiwic3ViIjoiNCIsInJvbGUiOiJVU0VSIiwiZXhwIjoxNzkwNTgzNTAzLCJpYXQiOjE3OTA1Nzk5MDMsImVtYWlsIjoidGVzdDFAZXhhbXBsZS5jb20ifQ.jES_WULKpb-f-PC-5kJn2GhKBFYWlxN-BsxxWF7X91k

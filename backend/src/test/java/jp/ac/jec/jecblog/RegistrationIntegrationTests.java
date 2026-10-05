@@ -145,11 +145,11 @@ class RegistrationIntegrationTests {
     }
 
     @Test
-    void otherEndpointsAreNotPublicAndLoginIsNotEnabled() throws Exception {
+    void otherEndpointsAreNotPublicAndFormLoginIsNotEnabled() throws Exception {
         mvc.perform(get("/api/users")).andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         mvc.perform(get("/login")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 }

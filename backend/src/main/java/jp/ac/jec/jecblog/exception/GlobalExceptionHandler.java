@@ -10,6 +10,11 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(ClassificationNotFoundException.class)
+    public ResponseEntity<ApiError> classificationNotFound(ClassificationNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of(exception.getCode(), exception.getMessage()));
+    }
     @ExceptionHandler(ArticleNotFoundException.class)
     public ResponseEntity<ApiError> articleNotFound(ArticleNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

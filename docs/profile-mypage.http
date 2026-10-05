@@ -1,0 +1,55 @@
+@baseUrl = http://localhost:8080
+@email = article-bob@example.com
+@password = TestPass123!
+
+### Login
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{email}}","password":"{{password}}"}
+
+### My profile (200, no passwordHash)
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Update only editable fields (200)
+PUT {{baseUrl}}/api/users/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"displayName":"Blog Author","bio":"Learning Spring Boot and Vue.","avatarUrl":"https://example.com/avatar.png"}
+
+### Role and identity fields must not change
+PUT {{baseUrl}}/api/users/me?userId=999999
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"displayName":"Blog Author","bio":"Learning Spring Boot and Vue.","avatarUrl":null,"role":"ADMIN","id":999999,"email":"ignored@example.com","passwordHash":"ignored"}
+
+### My articles: DRAFT + PUBLISHED; only this user's articles
+GET {{baseUrl}}/api/users/me/articles?page=0&size=10
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Second page
+GET {{baseUrl}}/api/users/me/articles?page=1&size=10
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Invalid profile (400)
+PUT {{baseUrl}}/api/users/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"displayName":" ","avatarUrl":"javascript:alert(1)"}
+
+### Guest profile (401)
+GET {{baseUrl}}/api/users/me
+
+### Guest update (401)
+PUT {{baseUrl}}/api/users/me
+Content-Type: application/json
+
+{"displayName":"Guest"}
+
+### Guest articles (401)
+GET {{baseUrl}}/api/users/me/articles?page=0&size=10

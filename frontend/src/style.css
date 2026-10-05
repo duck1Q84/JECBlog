@@ -6,3 +6,19 @@
 
 body { margin: 0; }
 main { max-width: 960px; margin: 4rem auto; padding: 0 1.5rem; }
+
+nav { display: flex; gap: 1.5rem; padding: 1rem 1.5rem; align-items: center; background: white; border-bottom: 1px solid #ddd; }
+nav button { margin-left: auto; }
+.panel { padding: 1.5rem; margin: 1rem 0; background: white; border: 1px solid #ddd; border-radius: .5rem; }
+label { display: block; margin: 1rem 0; }
+input, textarea, select { display: block; box-sizing: border-box; width: 100%; padding: .65rem; margin-top: .4rem; font: inherit; }
+button { padding: .5rem 1rem; cursor: pointer; font: inherit; }
+button:disabled { cursor: default; opacity: .6; }
+fieldset { border: 0; padding: 0; }
+a { color: #1d4ed8; }
+.panel a + a, fieldset a { margin-left: 1rem; }
+.actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.avatar { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; }
+.placeholder { background: #e2e8f0; display: grid; place-items: center; font-size: .85rem; }
+.multiline { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+[role="alert"] { color: #b91c1c; }

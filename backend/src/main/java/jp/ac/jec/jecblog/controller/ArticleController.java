@@ -23,6 +23,13 @@ public class ArticleController {
         return articleService.list(userId(jwt));
     }
 
+    @GetMapping("/search")
+    public jp.ac.jec.jecblog.dto.ArticleSearchResponse search(
+            @RequestParam String q, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size, @AuthenticationPrincipal Jwt jwt) {
+        return articleService.search(q, page, size, userId(jwt));
+    }
+
     @GetMapping("/{id}")
     public ArticleResponse get(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         return articleService.get(id, userId(jwt));

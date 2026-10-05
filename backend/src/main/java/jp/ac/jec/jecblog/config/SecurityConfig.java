@@ -41,7 +41,14 @@ public class SecurityConfig {
                         .requestMatchers(paths.matcher(HttpMethod.POST, "/api/auth/register"),
                                 paths.matcher(HttpMethod.POST, "/api/auth/login")).permitAll()
                         .requestMatchers(paths.matcher(HttpMethod.GET, "/api/articles"),
-                                paths.matcher(HttpMethod.GET, "/api/articles/{id}")).permitAll()
+                                paths.matcher(HttpMethod.GET, "/api/articles/{id}"),
+                                paths.matcher(HttpMethod.GET, "/api/articles/search")).permitAll()
+                        .requestMatchers(paths.matcher(HttpMethod.GET, "/api/categories"),
+                                paths.matcher(HttpMethod.GET, "/api/categories/{id}"),
+                                paths.matcher(HttpMethod.GET, "/api/tags"),
+                                paths.matcher(HttpMethod.GET, "/api/tags/{id}")).permitAll()
+                        .requestMatchers(paths.matcher("/api/categories"), paths.matcher("/api/categories/**"),
+                                paths.matcher("/api/tags"), paths.matcher("/api/tags/**")).denyAll()
                         .anyRequest().authenticated())
                 // API authentication uses only an explicit Authorization header, never session cookies.
                 .csrf(AbstractHttpConfigurer::disable)

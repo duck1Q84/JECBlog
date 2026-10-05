@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 public interface ArticleRepository extends JpaRepository<Article, Long> {
+    @EntityGraph(attributePaths = {"author", "category", "tags"})
     @Query("""
             select a from Article a join fetch a.author
             where a.status = :published or a.author.id = :viewerId
@@ -15,7 +16,27 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
             """)
     List<Article> findVisible(@Param("published") ArticleStatus published, @Param("viewerId") Long viewerId);
 
+    // Fetch only to-one associations here: collection fetching would break database pagination.
+    @EntityGraph(attributePaths = {"author", "category"})
+    @Query(value = """
+            select a from Article a
+            where (a.status = :published or a.author.id = :viewerId)
+              and (a.title like :keyword escape '!' or a.content like :keyword escape '!')
+            order by a.createdAt desc, a.id desc
+            """, countQuery = """
+            select count(a) from Article a
+            where (a.status = :published or a.author.id = :viewerId)
+              and (a.title like :keyword escape '!' or a.content like :keyword escape '!')
+            """)
+    org.springframework.data.domain.Page<Article> searchVisible(
+            @Param("keyword") String keyword, @Param("published") ArticleStatus published,
+            @Param("viewerId") Long viewerId, org.springframework.data.domain.Pageable pageable);
+
+    @EntityGraph(attributePaths = {"author", "category"})
+    org.springframework.data.domain.Page<Article> findByAuthorIdOrderByCreatedAtDescIdDesc(
+            Long authorId, org.springframework.data.domain.Pageable pageable);
+
     @Override
-    @EntityGraph(attributePaths = "author")
+    @EntityGraph(attributePaths = {"author", "category", "tags"})
     Optional<Article> findById(Long id);
 }

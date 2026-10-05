@@ -19,10 +19,53 @@ import org.springframework.transaction.annotation.Transactional;
 public class ArticleService {
     private final ArticleRepository articleRepository;
     private final UserRepository userRepository;
+    private final jp.ac.jec.jecblog.repository.CategoryRepository categories;
+    private final jp.ac.jec.jecblog.repository.TagRepository tags;
+
+    private void classify(Article article, ArticleRequest request) {
+        Category category = request.categoryId() == null ? null : categories.findById(request.categoryId())
+                .orElseThrow(() -> new jp.ac.jec.jecblog.exception.ClassificationNotFoundException(
+                        "CATEGORY_NOT_FOUND", "Category not found"));
+        var ids = new java.util.LinkedHashSet<>(request.tagIds());
+        var found = tags.findAllById(ids);
+        if (found.size() != ids.size()) {
+            throw new jp.ac.jec.jecblog.exception.ClassificationNotFoundException("TAG_NOT_FOUND", "Tag not found");
+        }
+        article.classify(category, new java.util.LinkedHashSet<>(found));
+    }
 
     public List<ArticleResponse> list(Long viewerId) {
         return articleRepository.findVisible(ArticleStatus.PUBLISHED, viewerId)
                 .stream().map(ArticleResponse::from).toList();
+    }
+
+    public jp.ac.jec.jecblog.dto.ArticleSearchResponse search(String keyword, int page, int size, Long viewerId) {
+        String query = keyword == null ? "" : keyword.strip();
+        if (query.isBlank() || query.length() > 200 || page < 0 || size < 1 || size > 100
+                || (long) page * size > Integer.MAX_VALUE) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid search parameters");
+        }
+        String pattern = "%" + query.replace("!", "!!").replace("%", "!%")
+                .replace("_", "!_").replace("[", "![") + "%";
+        var result = articleRepository.searchVisible(pattern, ArticleStatus.PUBLISHED, viewerId,
+                org.springframework.data.domain.PageRequest.of(page, size));
+        return new jp.ac.jec.jecblog.dto.ArticleSearchResponse(
+                result.getContent().stream().map(ArticleResponse::from).toList(),
+                page, size, result.getTotalElements(), result.getTotalPages());
+    }
+
+    public jp.ac.jec.jecblog.dto.ArticleSearchResponse mine(Long userId, int page, int size) {
+        currentUser(userId);
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid pagination");
+        }
+        var result = articleRepository.findByAuthorIdOrderByCreatedAtDescIdDesc(userId,
+                org.springframework.data.domain.PageRequest.of(page, size));
+        return new jp.ac.jec.jecblog.dto.ArticleSearchResponse(
+                result.getContent().stream().map(ArticleResponse::from).toList(),
+                page, size, result.getTotalElements(), result.getTotalPages());
     }
 
     public ArticleResponse get(Long id, Long viewerId) {
@@ -38,6 +81,7 @@ public class ArticleService {
     public ArticleResponse create(ArticleRequest request, Long currentUserId) {
         User author = currentUser(currentUserId);
         Article article = new Article(request.title(), request.content(), request.status(), author);
+        classify(article, request);
         return ArticleResponse.from(articleRepository.saveAndFlush(article));
     }
 
@@ -47,6 +91,7 @@ public class ArticleService {
         Article article = find(id);
         requireOwner(article, currentUserId);
         article.update(request.title(), request.content(), request.status());
+        classify(article, request);
         return ArticleResponse.from(articleRepository.saveAndFlush(article));
     }
 

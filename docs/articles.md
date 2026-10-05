@@ -163,3 +163,7 @@ Authorization: Bearer <accessToken>
 ArticleIntegrationTests 使用真实注册和登录获取两名用户的 JWT，测试访客访问、草稿隔离、作者绑定、
 创建/编辑/发布/撤回/删除、跨用户越权、字段长度和状态校验、错误状态码、Markdown/Unicode 长正文及账号不存在的写入。
 学校 SQL Server 的实际建表与接口联调仍需在本机配置环境变量后验证。
+
+## Category + Tag 扩展
+
+文章创建和完整 PUT 更新现在支持 categoryId / tagIds，响应新增 category / tags。旧请求仍可使用；省略关联字段表示无分类和空标签。详见 [分类标签说明](categories-tags.md)。

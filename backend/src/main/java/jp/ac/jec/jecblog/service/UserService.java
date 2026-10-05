@@ -18,6 +18,24 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Transactional(readOnly = true)
+    public UserResponse profile(Long id) {
+        return UserResponse.from(currentUser(id));
+    }
+
+    @Transactional
+    public UserResponse updateProfile(Long id, jp.ac.jec.jecblog.dto.ProfileRequest request) {
+        User user = currentUser(id);
+        user.updateProfile(request.displayName(), request.bio(), request.avatarUrl());
+        return UserResponse.from(userRepository.saveAndFlush(user));
+    }
+
+    private User currentUser(Long id) {
+        if (id == null) throw new org.springframework.security.authentication.BadCredentialsException("Authentication required");
+        return userRepository.findById(id).orElseThrow(() ->
+                new org.springframework.security.authentication.BadCredentialsException("Authentication required"));
+    }
+
     @Transactional
     public UserResponse register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.email())) {

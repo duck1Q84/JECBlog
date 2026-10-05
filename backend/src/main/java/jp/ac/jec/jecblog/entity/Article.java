@@ -31,6 +31,24 @@ public class Article {
     @JoinColumn(name = "author_id", nullable = false, updatable = false,
             foreignKey = @ForeignKey(name = "fk_jecblog_articles_author"))
     private User author;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", foreignKey = @ForeignKey(name = "fk_jecblog_articles_category"))
+    private Category category;
+    @ManyToMany
+    @JoinTable(name = "jecblog_article_tags", schema = "dbo",
+            joinColumns = @JoinColumn(name = "article_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"),
+            foreignKey = @ForeignKey(name = "fk_jecblog_article_tags_article"),
+            inverseForeignKey = @ForeignKey(name = "fk_jecblog_article_tags_tag"),
+            uniqueConstraints = @UniqueConstraint(name = "uk_jecblog_article_tags", columnNames = {"article_id", "tag_id"}))
+    private java.util.Set<Tag> tags = new java.util.LinkedHashSet<>();
+
+    public void classify(Category category, java.util.Set<Tag> tags) {
+        this.category = category;
+        this.tags.clear();
+        this.tags.addAll(tags);
+        updatedAt = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+    }
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
     @Column(name = "updated_at", nullable = false)

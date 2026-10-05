@@ -1,0 +1,90 @@
+@baseUrl = http://localhost:8080
+@email = article-bob@example.com
+@password = TestPass123!
+# Set these IDs from the GET responses. Do not assume auto-generated IDs start at 1.
+@categoryId = 1
+@tagOneId = 1
+@tagTwoId = 2
+
+### Guest lists categories (200)
+GET {{baseUrl}}/api/categories
+
+### Guest reads a category (200)
+GET {{baseUrl}}/api/categories/{{categoryId}}
+
+### Guest lists tags (200)
+GET {{baseUrl}}/api/tags
+
+### Guest reads a tag (200)
+GET {{baseUrl}}/api/tags/{{tagOneId}}
+
+### Login existing user (200)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{email}}","password":"{{password}}"}
+
+### Bind a category and multiple tags (201)
+# @name createArticle
+POST {{baseUrl}}/api/articles
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"Category and tag test","content":"# Markdown","status":"PUBLISHED","categoryId":{{categoryId}},"tagIds":[{{tagOneId}},{{tagTwoId}},{{tagOneId}}]}
+
+### Read article (200; two distinct tags)
+GET {{baseUrl}}/api/articles/{{createArticle.response.body.$.id}}
+
+### Replace tags (200; only tagTwo remains)
+PUT {{baseUrl}}/api/articles/{{createArticle.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"Updated tags","content":"# Markdown","status":"PUBLISHED","categoryId":{{categoryId}},"tagIds":[{{tagTwoId}}]}
+
+### Unknown category (404 CATEGORY_NOT_FOUND; no article change)
+PUT {{baseUrl}}/api/articles/{{createArticle.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"Must not save","content":"Body","status":"PUBLISHED","categoryId":9223372036854775807,"tagIds":[]}
+
+### Unknown tag (404 TAG_NOT_FOUND; no new article)
+POST {{baseUrl}}/api/articles
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"Must not save","content":"Body","status":"DRAFT","categoryId":{{categoryId}},"tagIds":[9223372036854775807]}
+
+### Non-positive ID (400)
+POST {{baseUrl}}/api/articles
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"Must not save","content":"Body","status":"DRAFT","categoryId":0,"tagIds":[-1]}
+
+### User cannot create a category (403)
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"name":"Forbidden","slug":"forbidden"}
+
+### User cannot create a tag (403)
+POST {{baseUrl}}/api/tags
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"name":"Forbidden","slug":"forbidden"}
+
+### Clear all associations (200)
+PUT {{baseUrl}}/api/articles/{{createArticle.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"No classification","content":"Body","status":"PUBLISHED","categoryId":null,"tagIds":[]}
+
+### Delete only this test article (204)
+DELETE {{baseUrl}}/api/articles/{{createArticle.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}

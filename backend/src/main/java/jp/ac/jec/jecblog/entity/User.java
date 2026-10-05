@@ -29,6 +29,20 @@ public class User {
     @Column(name = "display_name", nullable = false, length = 100)
     private String displayName;
 
+    @Nationalized
+    @Column(length = 1000)
+    private String bio;
+
+    @Nationalized
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
+
+    public void updateProfile(String displayName, String bio, String avatarUrl) {
+        this.displayName = displayName;
+        this.bio = bio;
+        this.avatarUrl = avatarUrl;
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role = Role.USER;

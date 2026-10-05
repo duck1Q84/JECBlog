@@ -1,0 +1,64 @@
+@baseUrl = http://localhost:8080
+@email = article-bob@example.com
+@password = TestPass123!
+
+### Login as the test author
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{email}}","password":"{{password}}"}
+
+### Create published title match
+# @name publicArticle
+POST {{baseUrl}}/api/articles
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"jecsearchdemo Spring notes","content":"# Public body","status":"PUBLISHED"}
+
+### Create draft content match
+# @name draftArticle
+POST {{baseUrl}}/api/articles
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"Private notes","content":"# jecsearchdemo draft","status":"DRAFT"}
+
+### Guest: only published match
+GET {{baseUrl}}/api/articles/search?q=jecsearchdemo&page=0&size=10
+
+### Author: published + own draft
+GET {{baseUrl}}/api/articles/search?q=jecsearchdemo&page=0&size=10
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Pagination: newest first
+GET {{baseUrl}}/api/articles/search?q=jecsearchdemo&page=0&size=1
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Second page
+GET {{baseUrl}}/api/articles/search?q=jecsearchdemo&page=1&size=1
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Whitespace is trimmed
+GET {{baseUrl}}/api/articles/search?q=%20jecsearchdemo%20
+
+### No match: 200, content []
+GET {{baseUrl}}/api/articles/search?q=nonexistent-41e877b209
+
+### Blank keyword: 400
+GET {{baseUrl}}/api/articles/search?q=%20%20
+
+### Missing keyword: 400
+GET {{baseUrl}}/api/articles/search
+
+### Invalid pagination: 400
+GET {{baseUrl}}/api/articles/search?q=jecsearchdemo&page=-1&size=10
+
+### Delete only this sample public article
+DELETE {{baseUrl}}/api/articles/{{publicArticle.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Delete only this sample draft
+DELETE {{baseUrl}}/api/articles/{{draftArticle.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}

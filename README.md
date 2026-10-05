@@ -127,3 +127,15 @@ npm.cmd run build
 
 `node_modules/`、`dist/`、`target/`、环境文件和日志均由 `.gitignore` 排除。
 不要提交密码、JWT Secret 或 API Key。
+
+## Category + Tag
+
+分类与标签只读 API、文章关联、数据库变更及手动验证见 [Category + Tag](docs/categories-tags.md) 和 [REST Client 样例](docs/categories-tags.http)。
+
+## 文章搜索
+
+GET /api/articles/search 支持标题与正文搜索、分页及草稿可见性控制。见 [搜索说明](docs/search.md) 和 [REST Client 样例](docs/search.http)。
+
+## Profile / MyPage
+
+当前用户资料、本人文章分页及前端 MyPage 已实现。见 [功能与手动验证](docs/profile-mypage.md) 和 [REST Client 样例](docs/profile-mypage.http)。

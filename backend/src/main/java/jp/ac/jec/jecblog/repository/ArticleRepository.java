@@ -36,6 +36,10 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     org.springframework.data.domain.Page<Article> findByAuthorIdOrderByCreatedAtDescIdDesc(
             Long authorId, org.springframework.data.domain.Pageable pageable);
 
+    @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Article a where a.id = :id")
+    Optional<Article> findByIdForUpdate(@Param("id") Long id);
+
     @Override
     @EntityGraph(attributePaths = {"author", "category", "tags"})
     Optional<Article> findById(Long id);

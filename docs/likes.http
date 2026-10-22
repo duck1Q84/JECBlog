@@ -1,0 +1,66 @@
+@baseUrl = http://localhost:8080
+@aliceEmail = article-bob@example.com
+@alicePassword = {{$processEnv JECBLOG_ALICEPASSWORD}}
+@bobEmail = article-bob@example.com
+@bobPassword = {{$processEnv JECBLOG_BOBPASSWORD}}
+
+### Login Alice
+# @name alice
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{aliceEmail}}","password":"{{alicePassword}}"}
+
+### Login Bob (use a different account)
+# @name bob
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{bobEmail}}","password":"{{bobPassword}}"}
+
+### Create a dedicated published test article as Alice
+# @name article
+POST {{baseUrl}}/api/articles
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"title":"Like test","content":"Temporary test article","status":"PUBLISHED"}
+
+### Alice likes (204)
+POST {{baseUrl}}/api/articles/{{article.response.body.$.id}}/likes
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+
+### Repeat Alice like (204, still one record)
+POST {{baseUrl}}/api/articles/{{article.response.body.$.id}}/likes
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+
+### Bob likes (204)
+POST {{baseUrl}}/api/articles/{{article.response.body.$.id}}/likes
+Authorization: Bearer {{bob.response.body.$.accessToken}}
+
+### Guest count (200, count = 2)
+GET {{baseUrl}}/api/articles/{{article.response.body.$.id}}/likes/count
+
+### Alice unlikes (204)
+DELETE {{baseUrl}}/api/articles/{{article.response.body.$.id}}/likes
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+
+### Guest count (200, count = 1)
+GET {{baseUrl}}/api/articles/{{article.response.body.$.id}}/likes/count
+
+### Repeat Alice unlike (204, count remains 1)
+DELETE {{baseUrl}}/api/articles/{{article.response.body.$.id}}/likes
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+
+### Guest like (401)
+POST {{baseUrl}}/api/articles/{{article.response.body.$.id}}/likes
+
+### Guest unlike (401)
+DELETE {{baseUrl}}/api/articles/{{article.response.body.$.id}}/likes
+
+### Missing article (404)
+GET {{baseUrl}}/api/articles/9223372036854775807/likes/count
+
+### Delete only this test article; remaining likes should be removed with it (204)
+DELETE {{baseUrl}}/api/articles/{{article.response.body.$.id}}
+Authorization: Bearer {{alice.response.body.$.accessToken}}

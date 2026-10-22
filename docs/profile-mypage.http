@@ -1,6 +1,6 @@
 @baseUrl = http://localhost:8080
 @email = article-bob@example.com
-@password = TestPass123!
+@password = {{$processEnv JECBLOG_PASSWORD}}
 
 ### Login
 # @name login

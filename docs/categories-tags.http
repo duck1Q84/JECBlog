@@ -1,6 +1,6 @@
 @baseUrl = http://localhost:8080
 @email = article-bob@example.com
-@password = TestPass123!
+@password = {{$processEnv JECBLOG_PASSWORD}}
 # Set these IDs from the GET responses. Do not assume auto-generated IDs start at 1.
 @categoryId = 1
 @tagOneId = 1

@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class ArticleService {
     private final ArticleRepository articleRepository;
     private final UserRepository userRepository;
+    private final jp.ac.jec.jecblog.repository.LikeRepository likes;
+    private final jp.ac.jec.jecblog.repository.CommentRepository comments;
     private final jp.ac.jec.jecblog.repository.CategoryRepository categories;
     private final jp.ac.jec.jecblog.repository.TagRepository tags;
 
@@ -98,8 +100,11 @@ public class ArticleService {
     @Transactional
     public void delete(Long id, Long currentUserId) {
         currentUser(currentUserId);
-        Article article = find(id);
+        Article article = articleRepository.findByIdForUpdate(id).orElseThrow(ArticleNotFoundException::new);
         requireOwner(article, currentUserId);
+        comments.detachParentsForArticle(id);
+        comments.deleteForArticle(id);
+        likes.deleteForArticle(id);
         articleRepository.delete(article);
     }
 

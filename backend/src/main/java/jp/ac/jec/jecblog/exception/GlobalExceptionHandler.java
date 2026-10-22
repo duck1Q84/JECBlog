@@ -10,6 +10,12 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(CommentNotFoundException.class)
+    public ResponseEntity<ApiError> commentNotFound(CommentNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of("COMMENT_NOT_FOUND", "Comment not found"));
+    }
+
     @ExceptionHandler(ClassificationNotFoundException.class)
     public ResponseEntity<ApiError> classificationNotFound(ClassificationNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

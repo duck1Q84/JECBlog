@@ -2,7 +2,7 @@
 
 卒業制作プロジェクト：多用户技术博客系统。
 
-当前已实现后端用户注册、登录和 JWT Bearer 认证。接口说明见 [注册文档](docs/registration.md) 和 [登录与 JWT 文档](docs/authentication.md)。文章基础 CRUD 已实现，见 [文章接口与权限说明](docs/articles.md) 和 [REST Client 请求集](docs/articles.http)。评论、点赞、管理功能和 Refresh Token 尚未实现。
+当前已实现后端用户注册、登录和 JWT Bearer 认证。接口说明见 [注册文档](docs/registration.md) 和 [登录与 JWT 文档](docs/authentication.md)。文章基础 CRUD 已实现，见 [文章接口与权限说明](docs/articles.md) 和 [REST Client 请求集](docs/articles.http)。评论/回复与点赞接口已实现；管理功能和 Refresh Token 尚未实现。
 
 ## 技术栈与目录
 
@@ -101,7 +101,7 @@ npm.cmd run dev
 访问终端显示的地址（通常为 `http://localhost:5173`），应看到 JECBlog 骨架首页。
 首页不依赖后端请求。开发服务器将 `/api` 代理到 `http://localhost:8080`；如修改后端端口，
 需同步修改 `vite.config.js`。Axios 实例位于 `src/api/client.js`。
-Pinia 已注册，尚未创建业务 store。
+Pinia auth store 已实现，提供登录状态、本人资料同步和退出功能。
 
 Vite 设置 `resolve.preserveSymlinks: true`，避免 Windows 网络映射盘 Z: 被解析为 UNC 路径后构建失败。
 
@@ -139,3 +139,11 @@ GET /api/articles/search 支持标题与正文搜索、分页及草稿可见性�
 ## Profile / MyPage
 
 当前用户资料、本人文章分页及前端 MyPage 已实现。见 [功能与手动验证](docs/profile-mypage.md) 和 [REST Client 样例](docs/profile-mypage.http)。
+
+## Like（いいね）
+
+文章点赞、取消点赞和公开文章计数接口已实现。见 [点赞说明](docs/likes.md) 和 [REST Client 样例](docs/likes.http)。
+
+## Comment / Reply Thread
+
+评论、回复及软删除接口已实现。见 [评论说明](docs/comments.md) 和 [REST Client 样例](docs/comments.http)。

@@ -3,7 +3,7 @@
 ## 范围
 
 实现 `POST /api/auth/login`，复用现有 BCrypt PasswordEncoder 和 `dbo.jecblog_users`。
-本文描述认证模块；文章基础 CRUD 见 [文章文档](articles.md)。评论、点赞、管理后台及 Refresh Token 尚未实现。
+本文描述认证模块；文章基础 CRUD 见 [文章文档](articles.md)。评论/回复和点赞接口已实现；管理后台及 Refresh Token 尚未实现。
 
 注册和登录 POST、文章列表和详情 GET 允许匿名访问；文章草稿可见性由服务层校验。其他路径默认必须认证。
 使用 Spring Security 的 BearerTokenAuthenticationFilter → JwtAuthenticationProvider → JwtDecoder，

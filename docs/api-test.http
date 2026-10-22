@@ -1,13 +1,14 @@
-### Register
-### Login
-POST http://localhost:8080/api/auth/login
+@baseUrl = http://localhost:8080
+@email = {{$processEnv JECBLOG_EMAIL}}
+@password = {{$processEnv JECBLOG_PASSWORD}}
+
+### Login using local environment variables
+# @name login
+POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
-{
-  "email": "test1@example.com",
-  "password": "Test1234!"
-}
+{"email":"{{email}}","password":"{{password}}"}
 
-### 3. Protected API Test
-GET http://localhost:8080/api/test/protected
-Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqZWNibG9nIiwic3ViIjoiNCIsInJvbGUiOiJVU0VSIiwiZXhwIjoxNzkwNTgzNTAzLCJpYXQiOjE3OTA1Nzk5MDMsImVtYWlsIjoidGVzdDFAZXhhbXBsZS5jb20ifQ.jES_WULKpb-f-PC-5kJn2GhKBFYWlxN-BsxxWF7X91k
+### Protected API Test
+GET {{baseUrl}}/api/test/protected
+Authorization: Bearer {{login.response.body.$.accessToken}}

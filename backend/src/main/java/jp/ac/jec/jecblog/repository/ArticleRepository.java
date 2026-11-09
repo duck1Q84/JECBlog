@@ -7,7 +7,7 @@ import jp.ac.jec.jecblog.entity.ArticleStatus;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
-public interface ArticleRepository extends JpaRepository<Article, Long> {
+public interface ArticleRepository extends JpaRepository<Article, Long>, ArticleBrowseRepository {
     @EntityGraph(attributePaths = {"author", "category", "tags"})
     @Query("""
             select a from Article a join fetch a.author

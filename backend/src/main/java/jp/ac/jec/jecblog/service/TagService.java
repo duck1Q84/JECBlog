@@ -12,6 +12,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class TagService {
     private final TagRepository repository;
+    public List<TagResponse> list(String sort) {
+        if ("usage".equals(sort)) {
+            return repository.findByPublishedUsage(jp.ac.jec.jecblog.entity.ArticleStatus.PUBLISHED)
+                    .stream().map(TagResponse::from).toList();
+        }
+        if (!"id".equals(sort)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid tag sort");
+        }
+        return list();
+    }
     public List<TagResponse> list() {
         return repository.findAll(Sort.by("id")).stream().map(TagResponse::from).toList();
     }

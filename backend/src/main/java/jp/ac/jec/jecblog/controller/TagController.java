@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 public class TagController {
     private final TagService service;
     @GetMapping
-    public List<TagResponse> list() { return service.list(); }
+    public List<TagResponse> list(@RequestParam(defaultValue = "id") String sort) { return service.list(sort); }
     @GetMapping("/{id}")
     public TagResponse get(@PathVariable Long id) { return service.get(id); }
 }

@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ArticleService {
     private final ArticleRepository articleRepository;
     private final UserRepository userRepository;
+    private final jp.ac.jec.jecblog.repository.ArticleViewRepository views;
     private final jp.ac.jec.jecblog.repository.LikeRepository likes;
     private final jp.ac.jec.jecblog.repository.CommentRepository comments;
     private final jp.ac.jec.jecblog.repository.CategoryRepository categories;
@@ -57,6 +58,29 @@ public class ArticleService {
                 page, size, result.getTotalElements(), result.getTotalPages());
     }
 
+    public jp.ac.jec.jecblog.dto.ArticleSearchResponse browse(String keyword, String category,
+            List<String> tagSlugs, String sort, int page, int size) {
+        String query = keyword == null ? "" : keyword.strip();
+        String categorySlug = category == null || category.isBlank() ? null : category.strip();
+        var selectedTags = tagSlugs == null ? List.<String>of()
+                : tagSlugs.stream().map(String::strip).distinct().toList();
+        if (query.length() > 200 || page < 0 || size < 1 || size > 100
+                || (long) page * size > Integer.MAX_VALUE
+                || !List.of("newest", "popular").contains(sort)
+                || (categorySlug != null && !categorySlug.matches("[a-z0-9]+(?:-[a-z0-9]+)*"))
+                || (categorySlug != null && categorySlug.length() > 100)
+                || selectedTags.size() > 30
+                || selectedTags.stream().anyMatch(t -> t.length() > 100 || !t.matches("[a-z0-9]+(?:-[a-z0-9]+)*"))) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid browse parameters");
+        }
+        var result = articleRepository.browsePublished(query, categorySlug, selectedTags, sort,
+                org.springframework.data.domain.PageRequest.of(page, size), java.time.LocalDateTime.now(java.time.ZoneOffset.UTC));
+        return new jp.ac.jec.jecblog.dto.ArticleSearchResponse(
+                result.getContent().stream().map(ArticleResponse::from).toList(),
+                page, size, result.getTotalElements(), result.getTotalPages());
+    }
+
     public jp.ac.jec.jecblog.dto.ArticleSearchResponse mine(Long userId, int page, int size) {
         currentUser(userId);
         if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
@@ -77,6 +101,17 @@ public class ArticleService {
             throw new ArticleNotFoundException();
         }
         return ArticleResponse.from(article);
+    }
+
+    // Only the detail controller calls this method. Other services reuse read-only get().
+    @Transactional
+    public ArticleResponse getAndRecordView(Long id, Long viewerId) {
+        articleRepository.findByIdForUpdate(id).orElseThrow(ArticleNotFoundException::new);
+        ArticleResponse response = get(id, viewerId);
+        if (response.status() == ArticleStatus.PUBLISHED) {
+            views.save(new ArticleView(articleRepository.getReferenceById(id)));
+        }
+        return response;
     }
 
     @Transactional

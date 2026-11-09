@@ -1,0 +1,56 @@
+@baseUrl = http://localhost:8080
+# Replace these with actual slugs returned by categories/tags. No fixed IDs or tokens.
+@categorySlug = backend
+@tagOne = java
+@tagTwo = springboot
+
+### Categories
+GET {{baseUrl}}/api/categories
+
+### Common tags: public article usage
+GET {{baseUrl}}/api/tags?sort=usage
+
+### Public TOP (Guest and signed-in users use publicOnly=true)
+# @name publicPage
+GET {{baseUrl}}/api/articles/search?publicOnly=true&page=0&size=10
+
+### Category only
+GET {{baseUrl}}/api/articles/search?publicOnly=true&category={{categorySlug}}
+
+### Multiple tags AND
+GET {{baseUrl}}/api/articles/search?publicOnly=true&tag={{tagOne}}&tag={{tagTwo}}
+
+### Keyword AND category AND tags
+GET {{baseUrl}}/api/articles/search?publicOnly=true&q=JWT&category={{categorySlug}}&tag={{tagOne}}&tag={{tagTwo}}&sort=newest&page=0&size=10
+
+### Live weighted score over last 30 days, all matches paginated
+GET {{baseUrl}}/api/articles/search?publicOnly=true&sort=popular&page=0&size=10
+
+### Second page
+GET {{baseUrl}}/api/articles/search?publicOnly=true&sort=popular&page=1&size=10
+
+### Public detail: records one view (requires a nonempty publicPage response)
+GET {{baseUrl}}/api/articles/{{publicPage.response.body.$.content[0].id}}
+
+### Search has no matches: 200 and empty content
+GET {{baseUrl}}/api/articles/search?publicOnly=true&q=jecblog-no-such-keyword-987654321
+
+### Invalid sort: 400
+GET {{baseUrl}}/api/articles/search?publicOnly=true&sort=invalid
+
+### Invalid page: 400
+GET {{baseUrl}}/api/articles/search?publicOnly=true&page=-1
+
+### Optional signed-in check: password from local environment, never committed
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{$processEnv JECBLOG_TEST_ALICE_EMAIL}}",
+  "password": "{{$processEnv JECBLOG_TEST_ALICE_PASSWORD}}"
+}
+
+### Still only PUBLISHED with a valid token
+GET {{baseUrl}}/api/articles/search?publicOnly=true
+Authorization: Bearer {{login.response.body.$.accessToken}}

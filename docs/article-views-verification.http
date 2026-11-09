@@ -1,0 +1,29 @@
+@baseUrl = http://localhost:8080
+# Replace with your existing IDs. No article creation or deletion in this file.
+@publishedId = REPLACE_WITH_PUBLISHED_ID
+@draftId = REPLACE_WITH_DRAFT_ID
+
+### 1. Public list: 200, all PUBLISHED, does not record a view
+GET {{baseUrl}}/api/articles/search?publicOnly=true
+
+### 2. Record baseline count with the last block of 006_verify_article_views.sql.
+### Send this once: 200; SQL all_time_views must increase by exactly 1.
+GET {{baseUrl}}/api/articles/{{publishedId}}
+
+### 3. Send again: 200; another +1. Reloads are not deduplicated.
+GET {{baseUrl}}/api/articles/{{publishedId}}
+
+### 4. Count endpoint: 200; view count must not increase.
+GET {{baseUrl}}/api/articles/{{publishedId}}/likes/count
+
+### 5. Comment list: 200; view count must not increase.
+GET {{baseUrl}}/api/articles/{{publishedId}}/comments
+
+### 6. Guest draft: 404; view count must not increase.
+GET {{baseUrl}}/api/articles/{{draftId}}
+
+### 7. Recent activity score: 200; PUBLISHED only, score DESC then createdAt DESC, id DESC.
+GET {{baseUrl}}/api/articles/search?publicOnly=true&sort=popular&page=0&size=10
+
+### 8. Second page: totalElements covers all matches, not just the top ten.
+GET {{baseUrl}}/api/articles/search?publicOnly=true&sort=popular&page=1&size=10

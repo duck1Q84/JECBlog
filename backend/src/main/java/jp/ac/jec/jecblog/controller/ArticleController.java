@@ -25,14 +25,23 @@ public class ArticleController {
 
     @GetMapping("/search")
     public jp.ac.jec.jecblog.dto.ArticleSearchResponse search(
-            @RequestParam String q, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size, @AuthenticationPrincipal Jwt jwt) {
+            @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "false") boolean publicOnly,
+            @RequestParam(required = false) String category,
+            @RequestParam(name = "tag", required = false) List<String> tags,
+            @RequestParam(defaultValue = "newest") String sort, @AuthenticationPrincipal Jwt jwt) {
+        if (publicOnly) return articleService.browse(q, category, tags, sort, page, size);
+        if (category != null || tags != null || !"newest".equals(sort)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Filters require publicOnly=true");
+        }
         return articleService.search(q, page, size, userId(jwt));
     }
 
     @GetMapping("/{id}")
     public ArticleResponse get(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        return articleService.get(id, userId(jwt));
+        return articleService.getAndRecordView(id, userId(jwt));
     }
 
     @PostMapping

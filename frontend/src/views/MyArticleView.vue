@@ -9,7 +9,7 @@ const article = ref(null), loading = ref(true), saving = ref(false), error = ref
 async function load() {
   loading.value = true; error.value = ''; article.value = null
   try {
-    await auth.loadProfile()
+    if (route.meta.edit) await auth.loadProfile()
     article.value = await getArticle(route.params.id)
     if (route.meta.edit && article.value.author.id !== auth.user.id) {
       article.value = null
@@ -34,7 +34,7 @@ watch(() => route.fullPath, load, { immediate: true })
 </script>
 <template>
   <main>
-    <RouterLink to="/mypage">返回 MyPage</RouterLink>
+    <RouterLink to="/">記事一覧に戻る</RouterLink>
     <p v-if="loading" role="status">加载中…</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="article && !loading">

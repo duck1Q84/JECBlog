@@ -9,7 +9,7 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
     { path: '/mypage', name: 'mypage', component: () => import('../views/MyPageView.vue'), meta: { requiresAuth: true } },
     { path: '/profile/edit', name: 'profile-edit', component: () => import('../views/ProfileEditView.vue'), meta: { requiresAuth: true } },
-    { path: '/articles/:id', name: 'article-view', component: () => import('../views/MyArticleView.vue'), meta: { requiresAuth: true } },
+    { path: '/articles/:id', name: 'article-view', component: () => import('../views/MyArticleView.vue') },
     { path: '/articles/:id/edit', name: 'article-edit', component: () => import('../views/MyArticleView.vue'), meta: { requiresAuth: true, edit: true } },
   ],
 })

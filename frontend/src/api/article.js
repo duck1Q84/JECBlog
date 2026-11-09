@@ -8,3 +8,5 @@ export const searchPublicArticles = (state) => {
   state.tags.forEach(tag => params.append('tag', tag))
   return client.get('/articles/search', { params }).then(r => r.data)
 }
+
+export const createArticle = (data) => client.post('/articles', data).then(r => r.data)

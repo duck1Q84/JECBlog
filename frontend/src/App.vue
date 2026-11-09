@@ -22,7 +22,7 @@ function logout() { auth.clear(); router.push('/') }
       <template v-if="auth.isAuthenticated">
         <button type="button" @click="logout">ログアウト</button>
         <RouterLink to="/mypage">マイページ</RouterLink>
-        <button type="button" @click="notice = '記事作成画面は準備中です。'">記事を書く</button>
+        <RouterLink to="/articles/new">記事を書く</RouterLink>
       </template>
       <template v-else>
         <RouterLink to="/login">ログイン</RouterLink>

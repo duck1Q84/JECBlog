@@ -71,13 +71,13 @@ Content-Type：`application/json`。注册和登录无需 Token。API 使用显�
 - displayName：必填、去除首尾空白后 1–100 字符。
 
 ```http
-POST /api/auth/register
+POST http://localhost:8080/api/auth/register
 Content-Type: application/json
 
 {
-  "email": "student@example.com",
-  "password": "TestPass123!",
-  "displayName": "Student"
+  "email": "newdb-test@example.com",
+  "password": "<YOUR_TEST_ACCOUNT_PASSWORD>",
+  "displayName": "New DB Test"
 }
 ```
 

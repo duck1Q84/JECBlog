@@ -1,52 +1,49 @@
 # JECBlog プロジェクト進捗・コードレビュー報告
 
-調査日：2026年10月22日（日本時間）
-対象：現在の作業ツリー。HEAD は `77dcc8d`。未コミットの Like / Comment 実装を含む。
+調査日：2026年11月9日（日本時間）
+対象：現在の作業ツリー。ブランチ main、HEAD `2ff9ea0`。
+本書は2026年10月22日の旧スナップショットを更新したもの。
 
-## 1. プロジェクト概要
+## 1. プロジェクト概要と調査範囲
 
-JECBlog は、ユーザー登録、技術記事の作成・公開、分類、検索、いいね、コメントを提供する卒業制作の技術ブログである。
+JECBlogはVue 3 / Vite / Vue Router / Pinia / Axiosと、Java 17以上 / Spring Boot 3.5.16 /
+Spring Data JPA / Spring Security / JWTを使用する技術ブログ。通常DBはMicrosoft SQL Server、
+テストDBは隔離されたH2。Controller → Service → Repository、APIはDTOを使用する。
 
-| 区分 | 現在の構成 |
+AGENTS.md、README.md、旧PROJECT_STATUS.md、frontend/src、backend/src、docsの機能説明、
+REST Client、SQLファイル・設計資料一覧と実コードを照合した。
+設計図に画面が存在することだけで実装済みとは判定しない。
+
+本調査で変更した管理対象ファイルは **docs/PROJECT_STATUS.mdのみ**。
+業務コード・設定・SQL・依存関係を変更せず、学校DBへの接続・DDL・移行・DROP・DELETEを実行していない。
+テストではH2内にテスト用スキーマとデータを作成・破棄している。Git commit / push / fetchは実行していない。
+
+## 2. 判定基準と現在地
+
+| 判定 | 意味 |
 | --- | --- |
-| フロントエンド | Vue 3 / Vite / Vue Router / Pinia / Axios |
-| バックエンド | Java 17 以上 / Spring Boot 3.5.16 / Spring Security / Spring Data JPA / Bean Validation / Maven Wrapper |
-| 認証 | BCrypt、HS256 JWT、Authorization Bearer、ステートレス |
-| 本番・開発用DB | Microsoft SQL Server、Server: 10.32.97.1\\Web、Database: 25jn0135 |
-| テスト用DB | H2 インメモリDB、test プロファイルのみ |
-| 基本構造 | Controller → Service → Repository。レスポンスは DTO |
+| 完了（自動検証） | 対象の実コードがあり、今回の関連自動テストが成功。SQL Server実機検証の完了は意味しない |
+| 実装済み・実機未検証 | API接続コード等は存在するが、本調査で実DBとの画面操作までは確認していない |
+| 一部実装 | 必要な機能の一部のみ存在 |
+| 未実装 | 対応する実コード・ルート・APIがない |
 
-調査では AGENTS.md、README.md、frontend/src、backend/src、pom.xml、Vite 設定、docs 配下の機能説明・REST Client・SQL スクリプトを確認した。機能の判定根拠は実コードと今回のテスト結果であり、設計上の予定とは区別している。
+**バックエンドは登録・認証・記事・分類・検索・プロフィール・いいね・コメント・閲覧記録・TOP人気順まで実装。
+フロントエンドはTOP、ログイン、MyPage、プロフィール編集、簡易詳細／編集まで。
+登録画面、記事作成画面、Markdown表示・プレビュー、交流UI、管理画面が残っている。**
 
-**本調査で学校DBへの接続・SQL実行・通常プロファイルでのサーバー起動はしていない。** 既存の業務コード、設定、依存関係、SQLスクリプトは変更していない。新規作成は本報告書のみであり、テスト・ビルドにより無視対象の target / dist は再生成された。
+## 3. Gitの状態
 
-## 2. 現在の実装状況
+実行：`git status`、`git log -10 --oneline`、`git diff`、
+`git diff --cached --stat`、`git ls-files`、HEADの変更内容確認。
 
-**バックエンドは登録からコメント・返信まで実装済み。フロントエンドはログイン、MyPage、プロフィール編集、簡易記事表示・編集の段階で、一般利用者向けブログ画面は未完成。**
+- ブランチ：main。ローカルの追跡情報ではorigin/mainと同じHEAD。fetch未実行のためリモート最新状態は未確認。
+- 調査開始時：追跡ファイル変更13件、未追跡ファイル35件（ディレクトリを展開した数）、ステージ済み変更なし。
+- 本報告更新後は追跡ファイル変更が1件増える。
+- 最近の履歴は全8件：
 
-判定基準：
-
-- **完了**：表に記した対象範囲の実コードが存在し、対応するバックエンドテストが今回成功。
-- **一部完了**：一部の画面・操作のみ存在、または画面動作の自動テスト等が不足。
-- **未実装**：対象コード・ルート・API が見つからない。
-- 完了は本番運用、SQL Server の実機検証、全設計要件の完了を意味しない。フロントエンドの build 成功もブラウザー操作試験の代わりにはならない。
-
-### Git の状況
-
-実行したコマンド：`git status`、`git log -10 --oneline`、`git diff`、`git diff --cached --stat`。
-
-- ブランチ：main。
-- ローカルの追跡情報では origin/main と一致。今回 fetch はしておらず、リモートの最新状態までは保証しない。
-- 調査開始時：変更済みの追跡ファイル 5 件、未追跡ファイル 20 件。ステージ済み変更なし。
-- 追跡対象の diff は 27 行追加、2 行削除。未追跡の実装ファイルはこの統計に含まれない。
-- Like / Comment は作業ツリー上には存在しテストも通るが、HEAD には含まれない。新規 clone や HEAD のみでは同じ機能状態にならない。
-- TODO / FIXME / NotImplemented 等の明示的な未完成マーカーは今回の src 検索では見つからなかった。ただし未実装の画面がないことを意味しない。
-- commit / push / reset / checkout は実行していない。
-
-直近履歴は全 7 件（要求の最大10件より少ない）：
-
-| コミット | メッセージ |
+| コミット | 内容 |
 | --- | --- |
+| 2ff9ea0 | feat: add article likes and comment threads with safe REST examples |
 | 77dcc8d | feat: add profile and mypage |
 | 8d8d794 | feat: implement article CRUD |
 | ccdd7a0 | feat: complete authentication flow |
@@ -55,205 +52,201 @@ JECBlog は、ユーザー登録、技術記事の作成・公開、分類、検
 | 2745c90 | docs: add development rules for Codex |
 | d8d49cb | chore: initialize JECBlog repository |
 
-調査開始時の追跡ファイル変更：
+### 重要な未コミット内容
 
-- README.md
-- backend/src/main/java/jp/ac/jec/jecblog/config/SecurityConfig.java
-- backend/src/main/java/jp/ac/jec/jecblog/exception/GlobalExceptionHandler.java
-- backend/src/main/java/jp/ac/jec/jecblog/repository/ArticleRepository.java
-- backend/src/main/java/jp/ac/jec/jecblog/service/ArticleService.java
-
-未追跡ファイル（backend 主コードの基準パスは backend/src/main/java/jp/ac/jec/jecblog/）：
-
-- controller/LikeController.java、controller/CommentController.java
-- dto/LikeCountResponse.java、dto/CommentRequest.java、dto/CommentResponse.java、dto/CommentAuthorResponse.java
-- entity/Like.java、entity/LikeId.java、entity/Comment.java
-- exception/CommentNotFoundException.java
-- repository/LikeRepository.java、repository/CommentRepository.java
-- service/LikeService.java、service/CommentService.java
-- backend/src/test/java/jp/ac/jec/jecblog/LikeIntegrationTests.java
-- backend/src/test/java/jp/ac/jec/jecblog/CommentIntegrationTests.java
-- docs/likes.http、docs/likes.md、docs/comments.http、docs/comments.md
-
-上記差分の主内容は、公開 GET の許可、コメント例外、記事の悲観ロック、記事削除時の関連データ清掃、Like / Comment の新規実装である。本報告書はこれらに追加される未追跡ファイルとなる。
-
-## 3. バックエンド機能一覧
-
-主コードの基準パス：backend/src/main/java/jp/ac/jec/jecblog/。
-
-| 機能 | 状態 | 実コード・API の確認結果 | 対応テスト |
-| --- | --- | --- | --- |
-| 1. ユーザー登録 | 完了 | AuthController / UserService。POST /api/auth/register。メール正規化・一意制約、BCrypt、入力検証、重複409、DTO | RegistrationIntegrationTests、UserServiceTests |
-| 2. ログイン / JWT | 完了 | AuthService / JwtService / JwtConfig / SecurityConfig。POST /api/auth/login。署名・期限・issuer・必須claim検証、401/403 | LoginIntegrationTests、JwtConfigTests |
-| 3. Article CRUD | 完了 | ArticleController / ArticleService / ArticleRepository。GET一覧・詳細、POST、PUT、DELETE。本人だけ更新・削除、公開記事＋本人草稿 | ArticleIntegrationTests |
-| 4. Category + Tag | 完了（参照・記事関連付け） | Category/Tag の Entity・Repository・Service・Controller。GET一覧・詳細、記事の categoryId/tagIds、name/slug一意。管理機能は別項目 | ClassificationIntegrationTests |
-| 5. 記事検索 | 完了 | GET /api/articles/search。title/content の JPQL LIKE、入力trim、空語400、ページング、createdAt/id降順、可視性を維持 | ArticleSearchIntegrationTests |
-| 6. Profile / MyPage API | 完了 | UserController / UserService。GET/PUT /api/users/me、GET /api/users/me/articles。JWT主体、プロフィール許可項目だけ更新、本人記事ページング | ProfileIntegrationTests |
-| 7. Like / 取消 | 完了（未コミット） | LikeController / LikeService / LikeRepository。POST/DELETE /api/articles/{id}/likes は幂等204、GET count は公開記事で匿名可。複合PK、記事ロック | LikeIntegrationTests |
-| 8. Comment / Reply Thread | 完了（未コミット） | CommentController / CommentService / CommentRepository。GET/POST記事コメント、DELETE本人コメント。親ID付き平坦配列、同一記事検証、軟削除 | CommentIntegrationTests |
-| 9. Ranking | 未実装 | 集計API、Service、Repositoryクエリなし | なし |
-| 10. Admin Dashboard | 未実装 | 管理者専用API・集計処理なし | なし |
-| 11. ユーザー管理 | 未実装（管理者向け） | 全ユーザー一覧、権限変更、停止等なし。本人プロフィール機能とは別 | なし |
-| 12. 記事管理 | 未実装（管理者向け） | 全記事管理、他人の記事操作なし。通常ユーザーの所有者CRUDのみ | なし |
-| 13. コメント管理 | 未実装（管理者向け） | 全コメント管理・管理者非表示なし。本人軟削除のみ | なし |
-| 14. Category / Tag 管理 | 未実装 | GETのみ。書き込みは SecurityConfig で denyAll。管理APIなし | 管理が拒否されるテストのみ |
-
-補足：
-
-- Role.java は **USER のみ**。JWTに role claim はあるが、ADMIN権限実装があるわけではない。
-- Controller が直接 Repository を呼ぶ構造ではなく、DTOを返している。
-- コメント軟削除後は content が [deleted]、author が null、hidden が true。子返信は残る。
-- 記事全体の DELETE は物理削除で、コメント親参照を解除後コメント・Like を清掃する。単体コメントの軟削除とは異なる。
-- Like と Comment は既存記事可視性を再利用する。非公開草稿は本人以外に404。本人草稿への操作は可能。
-- 検索と MyPage はページング済みだが、通常記事一覧とコメント一覧にはページングがない。
-- Category/Tag の検索条件による絞り込み、Refresh Token、パスワード再設定はない。
-- /api/test/protected の認証確認用エンドポイントは残っている。
-
-## 4. フロントエンド画面一覧
-
-実在する Vue ページは5ファイル、ルートは6件。frontend/src/router/index.js と views / api の実コードを照合した。
-
-| 画面・機能 | 状態 | ページ / ルート | 実API接続・未完成部分 |
-| --- | --- | --- | --- |
-| Top | 一部完了 | HomeView.vue、/ | 静的な「骨格準備済み」表示のみ。記事API呼出しなし |
-| 記事一覧 | 未実装 | 専用ページなし | 公開記事一覧表示・ページ移動なし。MyPageの本人一覧は別 |
-| Login | 一部完了（実装あり、画面試験未実施） | LoginView.vue、/login | POST /api/auth/login、Pinia保存、戻り先遷移、エラー表示あり |
-| Register | 未実装 | /register なし | 登録フォーム・登録APIクライアントなし |
-| Article Detail | 一部完了 | MyArticleView.vue、/articles/:id | GET記事API接続済み。ただし要ログイン。Markdownはpreによるソース表示、整形表示なし |
-| Article Create | 未実装 | /articles/new 等なし | POST記事のフロントAPI関数・作成フォームなし |
-| Article Edit | 一部完了 | MyArticleView.vue、/articles/:id/edit | GET/PUT接続済み。本人判定、タイトル・本文・状態更新。分類タグは既存IDを維持するだけで変更UIなし |
-| 記事削除UI | 未実装 | なし | APIは存在するがフロントの削除関数・ボタンなし |
-| MyPage | 一部完了（実装あり、画面試験未実施） | MyPageView.vue、/mypage | GET本人資料・本人記事、ページング、公開/草稿表示、編集/閲覧リンクあり |
-| Profile Edit | 一部完了（実装あり、画面試験未実施） | ProfileEditView.vue、/profile/edit | GET/PUT本人資料、保存・取消、入力上限、エラー表示あり |
-| Category + Tag 絞り込み | 未実装 | なし | フロントAPI関数なし。バックエンドも絞り込み条件未提供 |
-| 検索 | 未実装 | なし | 検索APIを呼ぶ画面・関数なし |
-| Like / 取消 | 未実装 | なし | バックエンドのみ。ボタン、件数取得、本人状態取得UIなし |
-| Comment / Reply Thread | 未実装 | なし | バックエンドのみ。投稿フォーム、一覧、返信ツリーなし |
-| Admin画面 / Ranking画面 | 未実装 | なし | ルート、API呼出し、権限分岐画面なし |
-
-共通基盤：
-
-- api/client.js の Axios インスタンスを再利用。API関数は api/auth.js、api/user.js、api/article.js に分離。
-- stores/auth.js が存在し、Tokenは sessionStorage に保存。401時に状態削除・ログインへ遷移。
-- ルートガードは Token の存在を確認し、実際の有効性はサーバーへのAPI要求で判定。
-- MyPage、プロフィール、記事閲覧・編集は requiresAuth=true。
-- Vite は usePolling=true。/api の開発用プロキシは localhost:8080。
-- package.json にフロント自動テストのスクリプト・フレームワークはない。今回は追加していない。
-- ブラウザー上での実操作、レスポンシブ表示、SQL Server接続を伴う画面E2Eは今回未実施。
-
-## 5. データベースの状況
-
-### コード上のマッピング
-
-以下は Entity / Repository から確認した設計であり、学校DBの実テーブルを今回照会した結果ではない。全て dbo スキーマ、jecblog_ プレフィックス。
-
-| 論理名 | 実マッピング | Entity / Repository | 主な関係・制約 |
-| --- | --- | --- | --- |
-| users | dbo.jecblog_users | User / UserRepository | id PK、email一意、BCrypt hash、display_name、bio、avatar_url、role、日時 |
-| articles | dbo.jecblog_articles | Article / ArticleRepository | author_id→users、category_id→categories（可空）、DRAFT/PUBLISHED、Markdown本文、日時 |
-| categories | dbo.jecblog_categories | Category / CategoryRepository | id PK、nameとslugそれぞれ一意、description、日時 |
-| tags | dbo.jecblog_tags | Tag / TagRepository | id PK、nameとslugそれぞれ一意、日時 |
-| article_tags | dbo.jecblog_article_tags | Article.tags の @ManyToMany / @JoinTable | article_id/tag_id 外部キー、組合せ一意。専用Entity/Repositoryは不要な設計 |
-| likes | dbo.jecblog_likes | Like + LikeId / LikeRepository | user_id/article_id複合PK、各外部キー、created_at、article_id索引 |
-| comments | dbo.jecblog_comments | Comment / CommentRepository | id PK、article_id/user_id外部キー、可空parent_comment_id自己外部キー、content、is_hidden、日時、記事/日時索引、直接自己参照禁止 |
-
-関係は User 1:N Article、Article N:1 Category、Article N:M Tag、User/Article それぞれ1:N Like・Comment、Comment の親子自己参照。親コメントが同一記事かどうかは Service で確認する。DBの単独自己外部キーと自己参照CHECKだけでは、同一記事条件や長い循環まで保証しないが、現APIは既存親への新規作成のみで親変更APIがない。
-
-### 確認範囲と環境
-
-- pom.xml は Microsoft JDBC Driver を利用。MySQL Driver はない。
-- application.yml は DB_URL / DB_USERNAME / DB_PASSWORD / JWT_SECRET を参照。
-- 現プロセスではDB接続に必要な環境変数一式が揃っていない。
-- 通常設定の ddl-auto=update はDBを変更し得るため、今回は通常サーバーを起動していない。
-- SQL Server実機のテーブル有無、列型、外部キー、既存データ、collation、接続状態は**今回未検証**。過去の手動成功報告と本調査の証拠を混同しない。
-- tests の create-drop は H2 のみに適用。学校DBに対する変更・削除・再作成は行っていない。
-- docs/sql/001_create_jecblog_users.sql と 002_seed_categories_tags.sql は読み取りのみ。実行していない。
-- docs に完全なスキーマ移行履歴はなく、後続拡張は主に Hibernate update に依存している。
-
-## 6. テスト結果
-
-2026年10月22日に再実行した結果。
-
-| 対象 | コマンド | 結果 |
+| 対象 | Git上の状態 | 影響 |
 | --- | --- | --- |
-| バックエンド | backend で .\\mvnw.cmd -B -ntp test | **103件成功、失敗0、エラー0、スキップ0。BUILD SUCCESS** |
-| フロントエンド | Z:\\tools\\nodejs をプロセスPATHに追加し npm.cmd run build | **成功。Vite 8.3.1、101モジュール、dist出力** |
-| 学校SQL Server | 接続・DDL実行なし | 未検証 |
-| ブラウザーE2E | 実行なし | 未検証 |
+| Like / Comment / Reply本体、関連テスト | 2ff9ea0でコミット済み | 旧報告の「未コミット」は現在は誤り |
+| TOP画面、Header、公開詳細ルート、Axios拡張 | 既存ファイル変更＋新規ファイル未追跡 | HEADだけでは現在のTOPを再現できない |
+| ArticleBrowseRepository / Impl | 未追跡 | 変更済みArticleRepositoryが依存。新規ファイルを落とすとビルドできない |
+| ArticleView Entity / Repository | 未追跡 | 変更済みArticleServiceが依存 |
+| TopPageIntegrationTests | 未追跡 | 組合せ検索・人気順・閲覧の検証がHEADにない |
+| application.yml | update → validateが未コミット | 作業ツリーとHEADでDDLの挙動が違う |
+| 新DB初期化・閲覧表SQLと検証資料、TOP資料 | 未追跡 | DB導入・手動確認手順も保存対象 |
+| docs/design/ | 18ファイル未追跡 | wireframeとPNG資料 |
+| docs/registration.md | 既存サンプル変更 | 機能コード変更とは別に内容確認が必要 |
 
-| テストクラス | 件数 | 主な対象 |
-| --- | ---: | --- |
-| RegistrationIntegrationTests | 18 | 登録、メール重複、入力検証、role/hash偽装 |
-| UserServiceTests | 3 | SQL Server一意制約エラー変換 |
-| LoginIntegrationTests | 19 | ログイン、JWT、改ざん・期限・認証失敗 |
-| JwtConfigTests | 3 | 秘密鍵と有効期限の設定検証 |
-| ArticleIntegrationTests | 16 | CRUD、草稿可視性、所有者権限 |
-| ArticleSearchIntegrationTests | 7 | 検索、可視性、ページング、特殊文字 |
-| ClassificationIntegrationTests | 7 | 分類タグ、一意性、関連変更・不正ID |
-| ProfileIntegrationTests | 7 | 本人資料、許可フィールド、本人記事 |
-| LikeIntegrationTests | 10 | 幂等性、2ユーザー、並行重複、記事削除 |
-| CommentIntegrationTests | 11 | 投稿・返信、軟削除、権限、親関係、記事削除 |
-| GlobalExceptionHandlerTests | 1 | 内部情報を漏らさないエラー応答 |
-| JecBlogApplicationTests | 1 | testプロファイル起動 |
+追跡ファイル変更（調査開始時、backendのJava基準は backend/src/main/java/jp/ac/jec/jecblog/）：
 
-合計103件。結果ファイルは backend/target/surefire-reports、今回の実行ログは backend/target/status-review-tests.log（Git無視対象）。SQL Server固有のロック動作・collation・DDLの実機保証は含まれない。新しいテストやフロント試験環境は追加していない。
+- controller/ArticleController.java、controller/TagController.java
+- repository/ArticleRepository.java、repository/TagRepository.java
+- service/ArticleService.java、service/TagService.java
+- backend/src/main/resources/application.yml
+- docs/registration.md
+- frontend/src/App.vue、frontend/src/api/article.js、frontend/src/router/index.js
+- frontend/src/views/HomeView.vue、frontend/src/views/MyArticleView.vue
 
-## 7. 未完成の機能
+未追跡のコード／テスト：
 
-| 領域 | 未完成内容 |
+- backend/src/main/java/jp/ac/jec/jecblog/entity/ArticleView.java
+- backend/src/main/java/jp/ac/jec/jecblog/repository/ArticleBrowseRepository.java
+- backend/src/main/java/jp/ac/jec/jecblog/repository/ArticleBrowseRepositoryImpl.java
+- backend/src/main/java/jp/ac/jec/jecblog/repository/ArticleViewRepository.java
+- backend/src/test/java/jp/ac/jec/jecblog/TopPageIntegrationTests.java
+- frontend/src/api/classification.js、frontend/src/topPageState.js、frontend/src/topPageState.test.js
+- frontend/tests/top-page.browser.mjs
+
+未追跡の資料：docs/SQLSERVER_INITIALIZATION.md、docs/article-views-verification.http、
+docs/top-page.http、docs/top-page.md、docs/sql/003～006、docs/design/配下18ファイル。
+
+## 4. バックエンド機能一覧
+
+| 機能 | 判定 | 実コード・挙動／検証根拠 |
+| --- | --- | --- |
+| ユーザー登録 | 完了（自動検証） | AuthController→UserService、BCrypt、email一意、Validation、409。RegistrationIntegrationTests / UserServiceTests |
+| ログイン / JWT | 完了（自動検証） | AuthService / JwtService / JwtConfig、HS256、署名・期限・issuer・claim検証、Bearer、401/403。LoginIntegrationTests / JwtConfigTests |
+| Article CRUD | 完了（自動検証） | ArticleController / Service / Repository。DTO、投稿者はJWT、更新削除は本人のみ、Guest草稿404。ArticleIntegrationTests |
+| Category + Tag | 完了（参照・関連付け） | GET一覧・詳細、name/slug一意、記事categoryId/tagIds。管理APIは未実装。ClassificationIntegrationTests |
+| キーワード検索 | 完了（自動検証） | title/content、trim、LIKE文字エスケープ、ページング。従来検索は公開＋本人草稿。ArticleSearchIntegrationTests |
+| TOP組合せ検索 | 完了（自動検証） | publicOnly=true、category単一、複数tagはAND、qとAND、DB側総数・ページング。TopPageIntegrationTests |
+| Like / 取消 | 完了（自動検証） | 複合PK(user_id,article_id)、冪等POST/DELETE、匿名count、記事ロック。LikeIntegrationTests |
+| Comment / Reply | 完了（自動検証） | 同一記事の親コメント、本人のみ削除、is_hiddenで軟削除、[deleted]と返信保持、扁平DTO。CommentIntegrationTests |
+| Profile / MyPage | 完了（自動検証） | GET/PUT /users/me、JWT本人、displayName/bio/avatarUrl更新、本人記事分页。ProfileIntegrationTests |
+| 閲覧記録 | 完了（自動検証）、SQL Server未確認 | ArticleView / Repository、ArticleService.getAndRecordView。公開詳細1回で1イベント、草稿・一覧・内部可視性確認は非記録。TOPテスト |
+| 人気順 | 完了（TOPの範囲・自動検証） | 直近30日の閲覧×1＋いいね×3＋コメント×5。API毎集計、全一致記事をページング。TOPテスト |
+| Admin / Dashboard | 未実装 | RoleはUSERのみ。Adminルート・集計・管理サービスなし |
+| ユーザー／全記事／全コメント管理 | 未実装 | 本人用操作は存在するが、管理者操作はない |
+| Category / Tag管理 | 未実装 | GET以外はSecurityで拒否。追加・更新・削除APIなし |
+| 独立Ranking機能 | 一部実装 | TOPの総合点計算は存在。独立ランキングAPI・上位10件画面・定期ランキング保存はない |
+
+人気順の仕様：UTC現在時刻から30日前までのイベント（両端含む）。記事作成日は期間で絞らない。
+いいねは取消後の行が残らないため対象外、コメントはhidden=false（返信含む）。
+未来時刻のイベントは除外。同点はcreatedAt DESC、id DESC。
+サブクエリを分け、結合による件数の掛け算を避ける。上位10件固定ではなく全件ページング。
+
+閲覧はユニーク訪問者数ではない。公開詳細GETを繰り返すと毎回増え、公開記事の編集画面初期ロードも同じGETのため記録される。
+本段階では不正アクセス除外、イベント保持期限、定期削除は実装していない。
+
+## 5. フロントエンド画面一覧
+
+本番用コードは共通Axios（baseURL=/api）で実APIを呼ぶ。fixtureはブラウザーテスト専用。
+Vite proxyはlocalhost:8080、watch.usePolling=trueを維持。
+
+| ページ／機能 | ルート・ファイル | 判定・実API接続 |
+| --- | --- | --- |
+| TOP / 記事一覧 | /、HomeView.vue、App.vue | 実装済み・実機未検証。search?publicOnly=true、categories、tags?sort=usage。カード、総数、ページング、エラー／空状態、レスポンシブ |
+| Category / Tag絞込み | TOP内 | 実装済み。APIから取得、単一カテゴリ＋複数タグAND、タグ検索パネル、個別解除・全解除 |
+| 検索・新着／人気順 | TOP内、topPageState.js | 実装済み。タイトル／本文、組合せ、URL保持、条件変更で0ページ。URLテスト5件成功 |
+| 記事詳細 | /articles/:id、MyArticleView.vue | 一部実装。Guestから実GET可。Markdownはpreで原文表示、交流UIなし |
+| ログイン | /login、LoginView.vue | 実装済み・実機未検証。POST auth/login、Pinia、sessionStorage、戻り先遷移 |
+| 新規登録 | ルートなし | 未実装。Headerのボタンは準備中通知のみ。登録API自体は存在 |
+| 記事作成 | ルートなし | 未実装。記事を書くボタンは準備中通知のみ |
+| 記事編集 | /articles/:id/edit、MyArticleView.vue | 一部実装。GET/PUT、本人制限、タイトル／本文／status編集。Category/Tagの選択UIなし、既存値を保持。Markdownプレビューなし |
+| MyPage | /mypage、MyPageView.vue | 実装済み・実機未検証。プロフィール＋自分の公開記事／草稿、ページング、詳細／編集リンク |
+| Profile Edit | /profile/edit、ProfileEditView.vue | 実装済み・実機未検証。GET/PUT users/me、保存後store更新。画像アップロードではなくURL入力 |
+| Like / Comment / Reply UI | 対応ファイルなし | 未実装。APIはあるがボタン・コメント入力・返信スレッドはない |
+| Adminページ | ルートなし | 未実装。設計画像はあるがVue画面なし |
+| 独立Rankingページ | ルートなし | 未実装。TOP人気順のみ |
+
+TOPのサムネイルは占位表示（EntityにカバーURLなし）。日付はpublishedAtではなくcreatedAt。
+TOPは日本語、既存ログイン・MyPage・編集の多くは中国語のため表記統一は未完了。
+
+今回buildとURL状態テストを実行。既存のEdge fixture smoke testファイルはあるが本調査では再実行しない。
+2026年10月22日のブラウザーテスト成功記録はdocs/top-page.mdにあるが、
+今回の実SQL ServerとのE2E検証済みという意味ではない。
+
+## 6. データベースの状態
+
+### 接続先の確認結果
+
+2026年11月9日、利用者が正しい接続先を確認した。以前のOTSU表記は誤記。
+
+- Server：`10.32.97.1\SOTSU`
+- Database：`25jn01_G08`
+- Username：`25jn01_G08`
+- Schema：`dbo`
+- application.ymlは `${DB_URL}` / `${DB_USERNAME}` / `${DB_PASSWORD}` を参照する。正しい接続設定は変更していない。
+- 通常環境はddl-auto=validate。H2 testのみcreate-drop。
+- SQLSERVER_INITIALIZATION.mdとSQL 004の誤記をSOTSUに修正した。SQLは実行していない。
+- 調査時のツールプロセスにはDB環境変数がなく、実SQL Server接続・スキーマ一致は未検証。
+- パスワードは表示・記録しない。既存表・データの変更、建表SQLの再実行は行わない。
+- README・AGENTSのWeb / 25jn0135表記は旧情報。今回の限定範囲では変更していない。
+
+### Entity / Repository / テーブルの対応
+
+全表dbo、jecblog_接頭辞。下表はコード上の対応であり、実テーブル存在確認ではない。
+
+| テーブル | マッピング | 関係／制約 |
+| --- | --- | --- |
+| jecblog_users | User / UserRepository | IDENTITY、email一意、BCrypt hash、role=USER、bio/avatarUrl |
+| jecblog_articles | Article / ArticleRepository＋Browse fragment | IDENTITY、author必須、category任意、DRAFT/PUBLISHED |
+| jecblog_categories | Category / CategoryRepository | name・slug一意 |
+| jecblog_tags | Tag / TagRepository | name・slug一意、公開記事使用頻度クエリ |
+| jecblog_article_tags | Article.tags JoinTable | article/tag多対多、組合せ一意 |
+| jecblog_likes | Like / LikeId / LikeRepository | user_id＋article_id複合PK、created_at |
+| jecblog_comments | Comment / CommentRepository | 記事・作者FK、nullable親コメント自己FK、is_hidden、自己参照禁止check |
+| jecblog_article_views | ArticleView / ArticleViewRepository | IDENTITY、article FK、created_at、(article_id,created_at)索引、記事削除時CASCADE |
+
+ユーザーは前回、閲覧表作成済みと報告しているが、本調査で実SQL Serverの表・索引・FKは未検証。
+docs/sql/006_verify_article_views.sqlは既存の読取り専用確認用資料。本調査では実行していない。
+
+## 7. 今回のテスト・ビルド結果
+
+| コマンド／対象 | 結果 |
 | --- | --- |
-| 一般利用フロー | 公開記事一覧、Guest記事詳細、登録画面、記事作成・削除UI |
-| Markdown | 表示変換、作成/編集プレビュー |
-| 分類・検索 | 分類タグ選択UI、絞り込みAPI/UI、検索UI |
-| 交流機能 | いいね・取消・件数UI、コメント投稿/削除/返信UI、返信ツリー表示 |
-| 管理 | ADMINロール導入、管理者認可、Dashboard、ユーザー/記事/コメント/分類/タグ管理 |
-| Ranking | 集計仕様、API、画面 |
-| 品質・運用 | フロント操作試験、SQL Server再検証、スキーマ移行整理、文書整合 |
+| backend: .\\mvnw.cmd -B -ntp test | BUILD SUCCESS、121 tests、Failures 0、Errors 0、Skipped 0 |
+| frontend: npm.cmd run build | 成功、Vite 8.3.1、105 modules |
+| frontend: node --test src/topPageState.test.js | 5件成功 |
+| SQL Server接続・スキーマvalidate・実データ検索 | 未検証（環境変数なし） |
+| ブラウザーE2E / fixture smoke | 本調査では未実施 |
 
-Like APIには件数だけのGETがあり、likedByCurrentUser の取得はない。フロントの初期表示を設計する際に、本人のいいね状態の扱いを決める必要がある。これは現Like APIのテスト失敗ではなく、画面実装時の未決事項。
+npm.cmdはZ:\\tools\\nodejsを利用。ツール不足による前端未検証には該当しない。
+backendログ：target/status-review-tests.log（Git対象外）。
 
-## 8. 現在見つかっている問題
+| テストスイート | 件数 |
+| --- | --- |
+| ArticleIntegrationTests | 16 |
+| ArticleSearchIntegrationTests | 7 |
+| ClassificationIntegrationTests | 7 |
+| CommentIntegrationTests | 11 |
+| JwtConfigTests | 3 |
+| GlobalExceptionHandlerTests | 1 |
+| JecBlogApplicationTests | 1 |
+| LikeIntegrationTests | 10 |
+| LoginIntegrationTests | 19 |
+| ProfileIntegrationTests | 7 |
+| RegistrationIntegrationTests | 18 |
+| TopPageIntegrationTests | 18 |
+| UserServiceTests | 3 |
 
-本調査では修正していない。「確認済み」と「確認が必要な懸念」を区別する。
+TOPテストは草稿非表示、複数タグAND、総数・ページング、人気順の重み、
+30日境界、未来イベント除外、古い記事の最近の活動、閲覧記録／非記録などを含む。
+H2成功はSQL Serverの照合順序、ロック、実行計画、実FK設定の保証ではない。
 
-| 優先度 | 問題・根拠 | 影響 / 次の確認 |
+## 8. 見つかった問題・検証不足
+
+| 優先度 | 内容 | 判断／対応候補 |
 | --- | --- | --- |
-| 高 | Like/Commentの主要コードが未追跡、関連変更も未コミット | HEADのみでは現在の機能を復元できない。内容確認後、ユーザー判断で保存・コミットする |
-| 高 | docs/api-test.http に固定JWT形式の文字列があり、git ls-filesでも追跡対象と確認 | 値は本報告に転載しない。有効性・利用者・履歴は未確認。後続作業でプレースホルダー/命名レスポンス参照に置換し、必要な失効対応を判断する |
-| 高 | frontend/src/router/index.js の /articles/:id が requiresAuth=true、MyArticleView.vue は常に loadProfile を実行 | Guestの公開記事閲覧がフロントでできない。後端仕様とユーザーフローが一致しない |
-| 中 | README.md 冒頭と docs/authentication.md に「コメント・Like未実装」、READMEに「業務store未作成」が残る | 実コードと説明が矛盾し、再開時に進度を誤認する。README末尾の実装済み説明との整合が必要 |
-| 中 | Role.java は USERのみ。初期SQLの ck_jecblog_users_role も USERのみ許可 | 現段階の設計と整合するが、Admin機能を画面だけ追加しても動かない。実DBの制約を別途確認してから管理者設計が必要 |
-| 中 | 初期ユーザー建表SQLには bio/avatar_url がなく、後続DDLを網羅する移行ファイルもない | 初期スクリプトだけでは現Entityと同じ構造にならない。Hibernate update依存と移行手順を整理する |
-| 中 | フロント自動テストなし。今回の検証はbuildのみ | 保存・取消・認証切れ・戻り先遷移等の操作は本機で確認が必要 |
-| 中 | ArticleRepository.findVisible とコメント一覧が無制限、記事DTOは本文全体も返す | データ増加時の応答量が大きくなる。現時点の障害としては未再現。ページング/要約を後続検討 |
-| 中 | 検索/MyPageのDTO変換時にタグを遅延ロード | ページ内の記事数に応じた追加クエリ（N+1）の可能性。性能測定は未実施 |
-| 低 | MyPageView.vue は空ページでも「第1頁 / 共0頁」を表示する式 | 空リスト時の表示を後続修正 |
-| 低 | MyArticleView.vue は記事を pre で表示 | Markdownソースのままで、設計上の技術ブログ閲覧体験が未完成 |
-| 要確認 | SQL Server実機では今回テストしていない | H2成功だけでテーブル・外部キー・ロック・照合順序が同じとは断定できない |
+| 高 | TOP・閲覧・人気順を含む重要コードと資料が未コミット | 保存漏れで再現不能になる。レビュー後、ユーザー判断でまとめてコミットする |
+| 高 | 実SQL Serverの接続・validateは本調査では未検証 | 正式接続先は利用者確認済みのSOTSU / 25jn01_G08。README・AGENTSの旧情報は別途更新が必要 |
+| 高 | READMEの骨架首页・後端不要・ddl-auto=update説明が現状と不一致 | 実際のTOPはAPI依存、設定はvalidate。本タスクでは報告のみ、README等は変更していない |
+| 中 | 登録／作成ボタンは準備中 | ユーザーは画面からアカウント作成・投稿を完結できない |
+| 中 | 記事詳細がMarkdown原文、編集の分類選択とプレビューがない | コア投稿／閲覧体験が未完成 |
+| 中 | SQL Serverの今回E2Eなし | 人気順SQL、閲覧挿入、FK、権限、collationを実機で未検証 |
+| 中 | 人気順は相関集計、閲覧イベントを無期限蓄積 | データ量増加時の性能・保持方針は未評価。現時点の障害とは断定しない |
+| 中 | 閲覧は詳細GET回数、再読込み・編集初期ロードも加算 | 訪問者数とは異なる。UI/API仕様として説明する |
+| 低 | MyPage空記事でも「第1頁 / 共0頁」の式 | 空表示の整合性改善候補 |
+| 低 | 言語・UI表記が混在、画像は占位 | 一般向け画面完成後に統一 |
 
-旧文書の「本段階では対象外」という記述は履歴として有用な場合もある。原始企画書・学校提出資料を勝手に書き換えず、現状の説明との区別を明確にする。
+今回のテスト・build失敗はない。上記は実コードの不足・文書不整合・未検証事項であり、
+本調査では修正・新機能実装を行っていない。
 
-## 9. 次に実装すべき機能（優先順位付き）
-
-以下は提案であり、今回の調査では実装していない。
+## 9. 次に実装すべき機能（優先順位）
 
 | 順位 | 次の作業 | 完了の目安 |
 | --- | --- | --- |
-| 0 | 現状の保存と文書・固定Tokenの整理 | 未追跡コードを確認し、ユーザー判断でGitに保存。秘密情報を除去、READMEの現状を統一。実DBは安全な読み取り確認を別途実施 |
-| 1 | 公開Top/記事一覧・Guest詳細・登録画面 | 未ログインで記事閲覧→登録→ログインがブラウザーで完結 |
-| 2 | 記事作成/編集/削除UIとMarkdown | 新規記事・草稿保存・公開・削除、Markdown表示/プレビュー、分類タグ選択ができる |
-| 3 | 検索UI、分類/タグ絞り込み | 既存検索APIに接続。絞り込みAPIは別途追加し可視性テストを維持 |
-| 4 | Like / Comment の画面接続 | いいね状態・件数、コメント投稿/返信/本人削除、削除済み親のスレッドが動く |
-| 5 | 品質確認とSQL Server・スキーマ手順整理 | Guest/Alice/Bobの一連操作を本機で検証。既存103件に加え必要な画面検証を整備 |
-| 6 | Admin基盤と各管理機能 | ADMINロール、サーバー側認可、DB制約確認後にユーザー/記事/コメント/分類タグ管理 |
-| 7 | Ranking | 基本の閲覧・投稿・交流・管理が安定してから集計基準と画面を実装 |
+| 0 | 開発状態の保存と接続先整理 | 未コミット差分のレビュー・ユーザー判断での保存、SOTSU確認済み、既存DBでvalidateと基本API確認 |
+| 1 | 記事作成画面＋既存編集の完成 | Markdown入力・プレビュー、Category/Tag選択、草稿保存／公開。最も推奨する次の機能 |
+| 2 | 新規登録画面 | 登録APIと接続、Validation・重複エラー、ログインへの導線 |
+| 3 | 記事詳細のMarkdown表示とLike / Comment / Reply UI | 既存APIを活かして閲覧・交流を画面で完結 |
+| 4 | MyPage等の表示統一と実機回帰テスト | Guest/Alice/Bobの操作、PC／スマートフォン、実SQL Server |
+| 5 | Admin権限と管理機能 | USERのみの現状から別タスクで設計・認可・DB制約を確認 |
+| 6 | 独立Ranking（必要な場合） | TOPの集計を再利用し、別の上位10件API／画面要件を決定 |
 
-最も効果が高い再開地点は、**後端APIを増やすことより、既存APIを使って一般利用者のフロントエンド導線を完成させること**である。次の作業はユーザーの選択後に開始する。
+本調査はここで終了。次の実装はユーザーの決定を待つ。
 
-## 追記：2026年10月22日のコミット前レビュー
+## 10. 保存準備の追記（2026年11月9日）
 
-上記は調査開始時のスナップショットである。その後、ユーザー指示により Like / Comment と本報告をコミット対象として確認した。
-REST Client の固定JWTと入力済みパスワードを現在のファイルから除去し、環境変数とログイン応答参照に変更した。
-README / authentication.md の古い実装状況説明も修正した。
-過去コミット内の値は残る。履歴の改変、認証情報の失効操作、push は今回行わない。
-実行方法は REST_CLIENT.md を参照。その他の未実装機能・DB実機未検証という調査結果は変わらない。
+上記Git一覧は調査開始時の記録。利用者の承認により、機能コードと設計・DB資料を2つのローカルコミットに分けて保存する。pushは行わない。registration.mdの固定パスワード例はプレースホルダーに変更した。業務ロジック・接続設定・データベースは変更していない。直前レビューでは後端121件、URL状態5件、フロントbuildと模擬APIブラウザーテストが成功。実SQL ServerとのE2E成功を意味しない。
+
+保存前の再検証：後端121件成功（失敗・エラー・スキップ0）、frontend build成功、URL状態テスト5件成功、git diff --check成功。機能コミットは 5e5d32d。本ファイルを含む設計・DB資料は後続の文書コミットに保存する。

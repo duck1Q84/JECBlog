@@ -26,7 +26,7 @@ function logout() { auth.clear(); router.push('/') }
       </template>
       <template v-else>
         <RouterLink to="/login">ログイン</RouterLink>
-        <button type="button" @click="notice = '新規登録画面は準備中です。'">新規登録</button>
+        <RouterLink to="/register">新規登録</RouterLink>
       </template>
     </nav>
   </header>

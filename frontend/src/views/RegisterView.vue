@@ -38,9 +38,10 @@ async function submit(event) {
 }
 </script>
 <template>
-  <main class="registration-page">
+  <main class="registration-page ui-page ui-auth">
     <section class="registration-card" aria-labelledby="register-heading">
       <h1 id="register-heading">新規登録</h1>
+      <p class="help">アカウントを作成して、技術の知見を共有しましょう。</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <form novalidate @submit.prevent="submit" :aria-busy="busy">
         <fieldset :disabled="busy">

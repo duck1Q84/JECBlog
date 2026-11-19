@@ -16,3 +16,5 @@ configureAuthentication(auth, () => {
   }
 })
 app.use(router).mount('#app')
+
+import './ui.css'

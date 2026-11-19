@@ -13,6 +13,7 @@ const router = createRouter({
     { path: '/articles/new', name: 'article-new', component: () => import('../views/MyArticleView.vue'), meta: { requiresAuth: true, create: true } },
     { path: '/articles/:id', name: 'article-view', component: () => import('../views/MyArticleView.vue') },
     { path: '/articles/:id/edit', name: 'article-edit', component: () => import('../views/MyArticleView.vue'), meta: { requiresAuth: true, edit: true } },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('../views/NotFoundView.vue') },
   ],
 })
 router.beforeEach(to => {

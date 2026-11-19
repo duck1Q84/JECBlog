@@ -44,16 +44,14 @@ onMounted(loadFacets)
 onBeforeUnmount(() => { requestId++ })
 </script>
 <template>
-  <main class="top-page">
-    <h1>トップページ / 記事一覧</h1>
-    <p class="intro">カテゴリ・タグ・キーワードの組み合わせで記事を絞り込む</p>
+  <main class="top-page ui-page">
     <div class="top-layout">
       <aside class="filter-sidebar" aria-label="記事の絞り込み">
         <h2>カテゴリで絞り込む</h2>
         <p v-if="facetsLoading" role="status">読み込み中…</p>
         <div v-if="facetsError" role="alert">{{ facetsError }} <button @click="loadFacets">再試行</button></div>
         <div class="category-list">
-          <label v-for="category in categories" :key="category.id">
+          <label v-for="category in categories" :key="category.id" :class="{ selected: state.category === category.slug }">
             <input type="checkbox" :checked="state.category === category.slug" @change="change({ category: state.category === category.slug ? '' : category.slug })">
             {{ category.name }}
           </label>
@@ -95,6 +93,7 @@ onBeforeUnmount(() => { requestId++ })
             <div class="card-body">
               <h3><RouterLink :to="'/articles/' + article.id">{{ article.title }}</RouterLink></h3>
               <p class="metadata">カテゴリ：{{ article.category?.name ?? '未分類' }} | 投稿者：{{ article.author.displayName }} | 作成日：<time :datetime="article.createdAt">{{ date(article.createdAt) }}</time></p>
+              <p v-if="article.content" class="article-excerpt">{{ article.content.slice(0, 180) }}</p>
               <div class="card-tags"><button v-for="tag in article.tags" :key="tag.id" :aria-pressed="state.tags.includes(tag.slug)" @click="toggleTag(tag.slug)">#{{ tag.name }}</button></div>
             </div>
           </article>

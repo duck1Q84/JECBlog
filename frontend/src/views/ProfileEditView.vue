@@ -1,11 +1,15 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { updateMyProfile } from '../api/user'
 import { errorMessage } from '../api/client'
+import { isSafeImageUrl } from '../imageUrl'
 const auth = useAuthStore(), router = useRouter()
 const form = reactive({ displayName: '', bio: '', avatarUrl: '' })
+const avatarFailed = ref(false)
+const previewUrl = computed(() => isSafeImageUrl(form.avatarUrl.trim()) ? form.avatarUrl.trim() : '')
+watch(() => form.avatarUrl, () => { avatarFailed.value = false })
 const loading = ref(true), saving = ref(false), error = ref(''), ready = ref(false)
 async function load() {
   loading.value = true; error.value = ''
@@ -29,17 +33,18 @@ async function save() {
 onMounted(load)
 </script>
 <template>
-  <main><h1>编辑资料</h1>
-    <p v-if="loading" role="status">加载中…</p>
-    <p v-if="error" role="alert">{{ error }} <button v-if="!ready" @click="load">重试</button></p>
+  <main class="ui-page profile-edit-page"><h1>プロフィール編集</h1>
+    <p v-if="loading" role="status">読み込み中…</p>
+    <p v-if="error" role="alert">{{ error }} <button v-if="!ready" @click="load">再試行</button></p>
     <form v-if="ready && !loading" @submit.prevent="save">
       <fieldset :disabled="saving">
-        <label>显示名称<input v-model="form.displayName" required maxlength="100"></label>
-        <label>个人简介<textarea v-model="form.bio" maxlength="1000" rows="6"></textarea></label>
-        <label>头像 URL<input v-model="form.avatarUrl" type="url" maxlength="500" placeholder="https://example.com/avatar.png"></label>
-        <p>可填写 HTTP/HTTPS 图片地址；留空则显示占位头像。</p>
+        <label>表示名<input v-model="form.displayName" required maxlength="100"></label>
+        <label>自己紹介<textarea v-model="form.bio" maxlength="1000" rows="6"></textarea></label>
+        <label>プロフィール画像URL<input v-model="form.avatarUrl" type="url" maxlength="500" placeholder="https://example.com/avatar.png"></label>
+        <div class="profile-preview" aria-label="プロフィール画像のプレビュー"><img v-if="previewUrl && !avatarFailed" class="avatar" :src="previewUrl" alt="プロフィール画像" referrerpolicy="no-referrer" @error="avatarFailed = true"><div v-else class="avatar placeholder">画像なし</div><span>{{ avatarFailed ? '画像を読み込めませんでした' : 'プレビュー' }}</span></div>
+        <p>HTTP/HTTPSの画像URLを入力してください。空欄の場合は画像なしで表示します。</p>
         <button>{{ saving ? '保存中…' : '保存' }}</button>
-        <RouterLink v-if="!saving" to="/mypage">取消</RouterLink>
+        <RouterLink v-if="!saving" to="/mypage">キャンセル</RouterLink>
       </fieldset>
     </form>
   </main>

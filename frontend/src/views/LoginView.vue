@@ -19,13 +19,13 @@ async function submit() {
 }
 </script>
 <template>
-  <main><h1>登录</h1><p>使用已注册的账号进入 MyPage。</p>
+  <main class="ui-page ui-auth login-page"><h1>ログイン</h1><p>登録済みのアカウントでログインしてください。</p>
     <p v-if="route.query.registered === '1'" role="status">登録が完了しました。メールアドレスとパスワードでログインしてください。</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <form @submit.prevent="submit">
-      <label>邮箱<input v-model="form.email" type="email" autocomplete="username" required maxlength="254"></label>
-      <label>密码<input v-model="form.password" type="password" autocomplete="current-password" required></label>
-      <button :disabled="busy">{{ busy ? '登录中…' : '登录' }}</button>
+      <label>メールアドレス<input v-model="form.email" type="email" autocomplete="username" required maxlength="254"></label>
+      <label>パスワード<input v-model="form.password" type="password" autocomplete="current-password" required></label>
+      <button :disabled="busy">{{ busy ? 'ログイン中…' : 'ログイン' }}</button>
     </form>
     <p><RouterLink :to="{ name: 'register', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">新規登録はこちら</RouterLink></p>
   </main>

@@ -118,7 +118,7 @@ try {
   assert.ok(await evaluate('!window.pwned && !document.querySelector(".preview script,.preview img,.preview a[href^=javascript]")'));
   await screenshot('editor-preview');
   failSave=true;await click('document.querySelector("[data-testid=draft]")');
-  await until(()=>evaluate('document.querySelector("[role=alert]")?.textContent.includes("Test save failure")'),'save failure');
+  await until(()=>evaluate('document.querySelector("[role=alert]")?.textContent.includes("処理に失敗")'),'save failure');
   assert.equal(await evaluate('document.querySelector("[data-testid=title]").value'),'New article');
   failSave=false;await click('document.querySelector("[data-testid=draft]")');
   await until(()=>evaluate('location.pathname==="/articles/42" && !!document.querySelector("article .markdown-content h1")'),'draft saved');
@@ -133,7 +133,7 @@ try {
   assert.equal(await evaluate('document.querySelector("[data-testid=title]")'),null);
   await evaluate('sessionStorage.removeItem("jecblog.accessToken")');await navigate('/articles/42');
   await until(()=>evaluate('!!document.querySelector("article .markdown-content h1")'),'guest detail');
-  stored.status='DRAFT';await navigate('/articles/42');await until(()=>evaluate('document.querySelector("[role=alert]")?.textContent.includes("Not found")'),'guest draft denied');
+  stored.status='DRAFT';await navigate('/articles/42');await until(()=>evaluate('document.querySelector("[role=alert]")?.textContent.includes("見つかりません")'),'guest draft denied');
   await evaluate('sessionStorage.setItem("jecblog.accessToken","fixture-token")');await navigate('/articles/new');await editor();
   await input('title','Unsaved');await evaluate('window.confirm=()=>false');await click('document.querySelector(".logo")');
   assert.equal(await evaluate('location.pathname'),'/articles/new');

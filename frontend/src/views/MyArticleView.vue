@@ -80,8 +80,8 @@ async function save(status) {
 watch(() => route.fullPath, load, { immediate: true })
 </script>
 <template>
-  <main class="article-page">
-    <RouterLink to="/">記事一覧に戻る</RouterLink>
+  <main class="article-page" :class="{ 'editor-page': editing, 'ui-page': !editing, 'detail-page': !editing }">
+    <RouterLink class="back-link" to="/">記事一覧に戻る</RouterLink>
     <p v-if="notice" role="status" class="success">{{ notice }}</p>
     <p v-if="loading" role="status">読み込み中…</p>
     <p v-if="error" role="alert">{{ error }} <button v-if="!ready && !loading" @click="load">再試行</button></p>
@@ -117,9 +117,9 @@ watch(() => route.fullPath, load, { immediate: true })
       </template>
       <article v-else-if="article" class="article-detail">
         <h1>{{ article.title }}</h1><p>{{ article.author.displayName }} · {{ article.createdAt }} · {{ article.status === 'DRAFT' ? '下書き' : '公開' }}</p>
-        <p>{{ article.category?.name }} <span v-for="tag in article.tags" :key="tag.id"> #{{ tag.name }}</span></p>
+        <p class="detail-taxonomy"><span v-if="article.category" class="category-badge">{{ article.category.name }}</span> <span v-for="tag in article.tags" :key="tag.id"> #{{ tag.name }}</span></p>
         <MarkdownContent :content="article.content"/>
-        <RouterLink v-if="String(article.author.id) === String(auth.user?.id)" :to="'/articles/' + article.id + '/edit'">記事を編集</RouterLink>
+        <RouterLink class="detail-edit-link" v-if="String(article.author.id) === String(auth.user?.id)" :to="'/articles/' + article.id + '/edit'">記事を編集</RouterLink>
       </article>
     </template>
   </main>

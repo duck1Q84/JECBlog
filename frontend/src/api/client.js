@@ -15,12 +15,24 @@ export function configureAuthentication(auth, onUnauthorized) {
     return Promise.reject(error)
   })
 }
+const messages = {
+  ARTICLE_NOT_FOUND: '記事が見つかりません。', COMMENT_NOT_FOUND: 'コメントが見つからないか、削除されています。',
+  CATEGORY_NOT_FOUND: '選択したカテゴリが見つかりません。', TAG_NOT_FOUND: '選択したタグが見つかりません。',
+  FORBIDDEN: 'この操作を行う権限がありません。', UNAUTHORIZED: 'ログインが必要です。もう一度ログインしてください。',
+  INVALID_CREDENTIALS: 'メールアドレスまたはパスワードが正しくありません。',
+  EMAIL_ALREADY_EXISTS: 'このメールアドレスは既に登録されています。',
+  INVALID_REQUEST: '入力内容を確認してください。', VALIDATION_ERROR: '入力内容を確認してください。',
+  INTERNAL_ERROR: '処理に失敗しました。時間をおいて再試行してください。', REQUEST_ERROR: 'リクエストを処理できませんでした。',
+}
 export function errorMessage(error) {
-  if (!error.response) return '无法连接服务器，请稍后重试。'
-  if (error.response.status === 401) return '登录已失效，请重新登录。'
-  const fields = error.response.data?.fieldErrors
-  return fields && Object.keys(fields).length
-    ? Object.values(fields).join('；')
-    : error.response.data?.message || '请求失败，请稍后重试。'
+  if (!error.response) return 'サーバーに接続できません。通信環境を確認して再試行してください。'
+  const { status, data } = error.response
+  if (messages[data?.code]) return messages[data.code]
+  if (status === 401) return messages.UNAUTHORIZED
+  if (status === 403) return messages.FORBIDDEN
+  if (status === 404) return '対象のデータが見つかりません。'
+  if (status === 400 || status === 422) return messages.INVALID_REQUEST
+  if (status === 409) return 'データが競合しています。内容を確認してください。'
+  return messages.INTERNAL_ERROR
 }
 export default client

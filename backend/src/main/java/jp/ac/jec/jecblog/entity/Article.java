@@ -24,6 +24,12 @@ public class Article {
     @Nationalized
     @Column(nullable = false)
     private String content;
+    @Nationalized
+    @Column(name = "cover_image_url", length = 1000)
+    private String coverImageUrl;
+
+    public void setCoverImageUrl(String value) { this.coverImageUrl = value; }
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ArticleStatus status;

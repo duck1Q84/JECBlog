@@ -1,0 +1,34 @@
+
+@baseUrl = http://localhost:8080
+
+### 1. 注册新用户
+# @name register
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "jecblog-test2@example.com",
+  "password": "Test1234!",
+  "displayName": "Test User 2"
+}
+
+### 2. 登录
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "jecblog-test2@example.com",
+  "password": "Test1234!"
+}
+
+### 1. 注册新用户
+# @name register
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "jecblog-test3@example.com",
+  "password": "Test1234!",
+  "displayName": "Test User 3"
+}

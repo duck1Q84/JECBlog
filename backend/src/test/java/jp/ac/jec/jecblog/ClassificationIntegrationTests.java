@@ -140,7 +140,7 @@ class ClassificationIntegrationTests {
     @Test
     void invalidBindingIdsReturn400() throws Exception {
         for (String invalid : List.of(body(0L, List.of()), body(null, List.of(-1L)),
-                body(null, Arrays.asList((Long) null)), body(null, Collections.nCopies(51, javaTag.getId())))) {
+                body(null, Arrays.asList((Long) null)), body(null, Collections.nCopies(21, javaTag.getId())))) {
             mvc.perform(post("/api/articles").header("Authorization", "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON).content(invalid)).andExpect(status().isBadRequest());
         }
@@ -154,7 +154,7 @@ class ClassificationIntegrationTests {
         mvc.perform(put("/api/articles/" + id).header("Authorization", "Bearer " + other)
                 .contentType(MediaType.APPLICATION_JSON).content(body(null, List.of()))).andExpect(status().isForbidden());
         for (String path : List.of("/api/categories", "/api/tags")) {
-            mvc.perform(post(path).header("Authorization", "Bearer " + token)
+            if (path.equals("/api/categories")) mvc.perform(post(path).header("Authorization", "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
             mvc.perform(put(path + "/1").header("Authorization", "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());

@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 public interface TagRepository extends JpaRepository<Tag, Long> {
+    java.util.Optional<Tag> findByName(String name);
+    java.util.List<Tag> findByIdGreaterThanOrderByIdAsc(Long id, org.springframework.data.domain.Pageable pageable);
     @Query("""
             select t from Tag t order by
               (select count(a) from Article a join a.tags used

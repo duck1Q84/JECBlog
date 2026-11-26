@@ -119,6 +119,7 @@ public class ArticleService {
         User author = currentUser(currentUserId);
         Article article = new Article(request.title(), request.content(), request.status(), author);
         classify(article, request);
+        article.setCoverImageUrl(request.coverImageUrl());
         return ArticleResponse.from(articleRepository.saveAndFlush(article));
     }
 
@@ -128,6 +129,7 @@ public class ArticleService {
         Article article = find(id);
         requireOwner(article, currentUserId);
         article.update(request.title(), request.content(), request.status());
+        article.setCoverImageUrl(request.coverImageUrl());
         classify(article, request);
         return ArticleResponse.from(articleRepository.saveAndFlush(article));
     }

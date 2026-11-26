@@ -19,6 +19,8 @@ public class CommentService {
     private final ArticleRepository articles;
     private final UserRepository users;
     private final ArticleService articleService;
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     public List<CommentResponse> list(Long articleId, Long viewerId) {
         articleService.get(articleId, viewerId);
@@ -34,6 +36,7 @@ public class CommentService {
         Comment parent = request.parentCommentId() == null ? null
                 : comments.findByIdAndArticleId(request.parentCommentId(), articleId)
                         .orElseThrow(CommentNotFoundException::new);
+        if (parent != null && parent.isHidden()) throw new CommentNotFoundException();
         // Parents must already exist; neither the generated ID nor parent is writable later.
         Comment comment = new Comment(article, user, parent, request.content());
         return CommentResponse.from(comments.saveAndFlush(comment));
@@ -47,10 +50,11 @@ public class CommentService {
             throw new AccessDeniedException("Only the author may delete this comment");
         }
         articles.findByIdForUpdate(comment.getArticle().getId()).orElseThrow(CommentNotFoundException::new);
-        if (!comment.isHidden()) {
-            comment.hide();
-            comments.saveAndFlush(comment);
-        }
+        // Refresh after the article lock so concurrent deletions observe the committed hidden flag.
+        entityManager.refresh(comment);
+        if (comment.isHidden()) throw new CommentNotFoundException();
+        comment.hide();
+        comments.saveAndFlush(comment);
     }
 
     private User currentUser(Long id) {

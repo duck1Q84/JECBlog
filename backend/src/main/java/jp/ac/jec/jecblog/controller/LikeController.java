@@ -26,6 +26,11 @@ public class LikeController {
         likes.unlike(articleId, Long.valueOf(jwt.getSubject()));
     }
 
+    @GetMapping("/me")
+    public jp.ac.jec.jecblog.dto.LikeStatusResponse mine(@PathVariable Long articleId, @AuthenticationPrincipal Jwt jwt) {
+        return likes.mine(articleId, Long.valueOf(jwt.getSubject()));
+    }
+
     @GetMapping("/count")
     public LikeCountResponse count(@PathVariable Long articleId, @AuthenticationPrincipal Jwt jwt) {
         return likes.count(articleId, jwt == null ? null : Long.valueOf(jwt.getSubject()));

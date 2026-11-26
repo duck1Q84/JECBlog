@@ -193,4 +193,29 @@ class LikeIntegrationTests {
         mvc.perform(post(url()).header("Authorization", "Bearer " + bobToken)).andExpect(status().isUnauthorized());
         mvc.perform(delete(url()).header("Authorization", "Bearer " + bobToken)).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void currentLikeStatusUsesJwtAndReflectsChanges() throws Exception {
+        mvc.perform(get(url()+"/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get(url()+"/me").header("Authorization","Bearer "+aliceToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.liked").value(false));
+        like(aliceToken);
+        mvc.perform(get(url()+"/me").header("Authorization","Bearer "+aliceToken))
+                .andExpect(jsonPath("$.liked").value(true));
+        mvc.perform(get(url()+"/me").param("userId",alice.getId().toString()).header("Authorization","Bearer "+bobToken))
+                .andExpect(jsonPath("$.liked").value(false));
+        mvc.perform(delete(url()).header("Authorization","Bearer "+aliceToken)).andExpect(status().isNoContent());
+        mvc.perform(get(url()+"/me").header("Authorization","Bearer "+aliceToken)).andExpect(jsonPath("$.liked").value(false));
+    }
+
+    @Test
+    void currentLikeStatusProtectsDraftsMissingArticlesAndDeletedUsers() throws Exception {
+        mvc.perform(get("/api/articles/"+Long.MAX_VALUE+"/likes/me").header("Authorization","Bearer "+aliceToken))
+                .andExpect(status().isNotFound());
+        article=articles.saveAndFlush(new Article("Private", "body", ArticleStatus.DRAFT, alice));
+        mvc.perform(get(url()+"/me").header("Authorization","Bearer "+bobToken)).andExpect(status().isNotFound());
+        mvc.perform(get(url()+"/me").header("Authorization","Bearer "+aliceToken)).andExpect(status().isOk());
+        users.deleteById(bob.getId());
+        mvc.perform(get(url()+"/me").header("Authorization","Bearer "+bobToken)).andExpect(status().isUnauthorized());
+    }
 }

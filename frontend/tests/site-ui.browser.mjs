@@ -114,7 +114,7 @@ try {
     } else if (value.method === 'Runtime.exceptionThrown') errors.push(value.params)
   }
   await send('Runtime.enable'); await send('Page.enable')
-  const pages = [ ['/', '.article-card'], ['/login','main form'], ['/register','.register-submit'], ['/articles/1','.article-detail'], ['/mypage','.profile-card'], ['/profile/edit','.profile-preview'], ['/articles/new','main form'], ['/articles/1/edit','main form'], ['/missing-page','.not-found-page'] ]
+  const pages = [ ['/', '.article-card'], ['/login','main form'], ['/register','.register-submit'], ['/articles/1','.comment-list li'], ['/mypage','.profile-card'], ['/profile/edit','.profile-preview'], ['/articles/new','.editor-form'], ['/articles/1/edit','.editor-form'], ['/missing-page','.not-found-page'] ]
   for (const width of [1440,1280,768,390]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false})
     for (const [path,selector] of pages) {
@@ -126,7 +126,10 @@ try {
       assert.equal(await evaluate('document.documentElement.lang'),'ja')
       assert.equal(await evaluate("document.querySelectorAll('.site-header').length"),1)
       if(path === '/register') assert.equal(await evaluate("getComputedStyle(document.querySelector('.register-submit')).backgroundColor"),'rgb(23, 105, 255)')
-
+      if(path === '/articles/1') {
+        assert.equal(await evaluate("document.querySelectorAll('.comment-list li').length"),2)
+        assert.equal(await evaluate("document.querySelector('.is-hidden .comment-body').textContent"),'このコメントは削除されました。')
+      }
       await screenshot(width+'-'+(path.replaceAll('/','-')||'top'))
     }
   }
@@ -142,7 +145,7 @@ try {
   await until(()=>evaluate("location.pathname === '/mypage' && !!document.querySelector('.profile-card')"),'profile saved')
   assert.ok(await evaluate("document.querySelector('.profile-card').textContent.includes('変更した表示名')"))
   assert.equal(errors.length,0,JSON.stringify(errors))
-  console.log('PASS: 9 pages at 1440/1280/768/390; no horizontal overflow; single Header; profile save/error retention. Fixture APIs only.')
+  console.log('PASS: 9 pages at 1440/1280/768/390; no horizontal overflow; single Header; deleted reply retained; profile save/error retention. Fixture APIs only.')
   console.log('Screenshots: '+artifacts)
 } finally {
   if (ws?.readyState === 1) { ws.send(JSON.stringify({ id: ++sequence, method: 'Browser.close' })); ws.close() }

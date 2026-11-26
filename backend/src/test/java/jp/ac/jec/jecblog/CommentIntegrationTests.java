@@ -90,7 +90,7 @@ class CommentIntegrationTests {
     }
 
     @Test
-    void replyThreadSurvivesSoftDeletionAndCanContinue() throws Exception {
+    void replyThreadSurvivesSoftDeletionButHiddenParentRejectsNewActions() throws Exception {
         JsonNode parent = create(aliceToken, "Private original", null);
         long parentId = parent.get("id").asLong();
         JsonNode reply = create(bobToken, "Reply", parentId);
@@ -99,7 +99,7 @@ class CommentIntegrationTests {
         mvc.perform(delete("/api/comments/" + parentId).header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isNoContent()).andExpect(content().string(""));
         mvc.perform(delete("/api/comments/" + parentId).header("Authorization", "Bearer " + aliceToken))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
         assertThat(comments.count()).isEqualTo(3);
         assertThat(comments.findById(parentId).orElseThrow().isHidden()).isTrue();
         mvc.perform(get(url())).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(3)))
@@ -110,7 +110,14 @@ class CommentIntegrationTests {
                 .andExpect(jsonPath("$[1].parentCommentId").value(parentId))
                 .andExpect(jsonPath("$[1].content").value("Reply"))
                 .andExpect(jsonPath("$[2].parentCommentId").value(replyId));
-        create(bobToken, "Reply to deleted parent", parentId);
+        for (String token : new String[]{aliceToken, bobToken}) {
+            mvc.perform(post(url()).header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(mapper.writeValueAsString(Map.of("content", "Rejected reply", "parentCommentId", parentId))))
+                    .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
+        }
+        assertThat(comments.count()).isEqualTo(3);
+        create(bobToken, "Reply to surviving child", replyId);
         mvc.perform(delete("/api/comments/" + replyId).header("Authorization", "Bearer " + bobToken))
                 .andExpect(status().isNoContent());
         assertThat(comments.existsById(nested.get("id").asLong())).isTrue();

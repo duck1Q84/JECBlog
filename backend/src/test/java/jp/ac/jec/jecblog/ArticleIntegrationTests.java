@@ -183,13 +183,26 @@ class ArticleIntegrationTests {
         assertThat(articles.count()).isEqualTo(1);
     }
 
+    @Test
+    void fiftyCharacterTitleCanBeCreatedAndUpdated() throws Exception {
+        String title = "a".repeat(50);
+        var response = mvc.perform(authorized(post("/api/articles"), aliceToken)
+                .contentType(MediaType.APPLICATION_JSON).content(body(title, "Body", "DRAFT")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.title").value(title))
+                .andReturn().getResponse().getContentAsString();
+        long id = mapper.readTree(response).get("id").asLong();
+        mvc.perform(authorized(put("/api/articles/" + id), aliceToken)
+                .contentType(MediaType.APPLICATION_JSON).content(body(title, "Updated", "DRAFT")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").value(title));
+    }
+
     static Stream<Arguments> invalidBodies() {
         return Stream.of(
                 Arguments.of("{}", "title"),
                 Arguments.of("{\"title\":\"   \",\"content\":\"body\",\"status\":\"DRAFT\"}", "title"),
                 Arguments.of("{\"title\":\"title\",\"content\":\" \",\"status\":\"DRAFT\"}", "content"),
                 Arguments.of("{\"title\":\"title\",\"content\":\"body\"}", "status"),
-                Arguments.of("{\"title\":\"" + "a".repeat(201) + "\",\"content\":\"body\",\"status\":\"DRAFT\"}", "title"),
+                Arguments.of("{\"title\":\"" + "a".repeat(51) + "\",\"content\":\"body\",\"status\":\"DRAFT\"}", "title"),
                 Arguments.of("{\"title\":\"title\",\"content\":\"" + "a".repeat(100001) + "\",\"status\":\"DRAFT\"}", "content"));
     }
 
@@ -228,5 +241,40 @@ class ArticleIntegrationTests {
     @Test
     void emptyPublicListReturnsEmptyArray() throws Exception {
         mvc.perform(get("/api/articles")).andExpect(status().isOk()).andExpect(content().json("[]"));
+    }
+
+    @Test
+    void coverImageCanBeCreatedChangedReadAndCleared() throws Exception {
+        var body = mapper.createObjectNode().put("title", "Cover").put("content", "Body")
+                .put("status", "PUBLISHED").put("coverImageUrl", "https://example.com/first.png");
+        var created = mapper.readTree(mvc.perform(authorized(post("/api/articles"), aliceToken)
+                .contentType(MediaType.APPLICATION_JSON).content(body.toString()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.coverImageUrl").value("https://example.com/first.png"))
+                .andReturn().getResponse().getContentAsString());
+        long id = created.get("id").asLong();
+        mvc.perform(get("/api/articles/"+id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.coverImageUrl").value("https://example.com/first.png"));
+        mvc.perform(get("/api/articles/search").param("publicOnly", "true"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].coverImageUrl").value("https://example.com/first.png"));
+        body.put("coverImageUrl", "http://example.com/second.png");
+        mvc.perform(authorized(put("/api/articles/"+id), bobToken).contentType(MediaType.APPLICATION_JSON).content(body.toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(authorized(put("/api/articles/"+id), aliceToken).contentType(MediaType.APPLICATION_JSON).content(body.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.coverImageUrl").value("http://example.com/second.png"));
+        body.putNull("coverImageUrl");
+        mvc.perform(authorized(put("/api/articles/"+id), aliceToken).contentType(MediaType.APPLICATION_JSON).content(body.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.coverImageUrl").doesNotExist());
+        assertThat(articles.findById(id).orElseThrow().getCoverImageUrl()).isNull();
+    }
+
+    @Test
+    void unsafeOrTooLongCoverUrlsAreRejected() throws Exception {
+        for (String url : new String[]{"javascript:alert(1)", "data:image/svg+xml,test", "//example.com/image.png",
+                "https://user:password@example.com/image.png", "https://", "https://example.com/" + "a".repeat(1000)}) {
+            mvc.perform(authorized(post("/api/articles"), aliceToken).contentType(MediaType.APPLICATION_JSON)
+                    .content(mapper.writeValueAsString(Map.of("title", "Cover", "content", "Body", "status", "DRAFT", "coverImageUrl", url))))
+                    .andExpect(status().isBadRequest());
+        }
+        assertThat(articles.count()).isZero();
     }
 }

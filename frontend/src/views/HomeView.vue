@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import ArticleThumbnail from '../components/ArticleThumbnail.vue'
 import { searchPublicArticles } from '../api/article'
 import { getCategories, getTags } from '../api/classification'
 import { readTopQuery, changeTopQuery } from '../topPageState'
@@ -89,7 +90,7 @@ onBeforeUnmount(() => { requestId++ })
         <template v-else-if="result">
           <p v-if="!result.content.length" class="empty-state">該当する記事はありません</p>
           <article v-for="article in result.content" :key="article.id" class="article-card">
-            <RouterLink :to="'/articles/' + article.id" class="thumbnail" tabindex="-1" aria-hidden="true">サムネイル</RouterLink>
+            <RouterLink :to="'/articles/' + article.id" class="thumbnail" tabindex="-1" aria-hidden="true"><ArticleThumbnail :url="article.coverImageUrl || ''"/></RouterLink>
             <div class="card-body">
               <h3><RouterLink :to="'/articles/' + article.id">{{ article.title }}</RouterLink></h3>
               <p class="metadata">カテゴリ：{{ article.category?.name ?? '未分類' }} | 投稿者：{{ article.author.displayName }} | 作成日：<time :datetime="article.createdAt">{{ date(article.createdAt) }}</time></p>

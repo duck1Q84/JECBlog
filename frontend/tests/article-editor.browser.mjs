@@ -11,17 +11,31 @@ import assert from 'node:assert/strict'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const artifacts = resolve(root, '../backend/target/article-editor-browser')
 await mkdir(artifacts, { recursive: true })
-const categories=[{id:7,name:'Backend',slug:'backend'}], tags=[{id:9,name:'Java',slug:'java'},{id:10,name:'Vue',slug:'vue'}];
+const categories=[{id:7,name:'Backend',slug:'backend'},{id:8,name:'Frontend',slug:'frontend'}], tags=[{id:9,name:'Java',slug:'java'},{id:10,name:'Vue',slug:'vue'}];
 let stored={id:42,title:'Existing',content:'# Existing',status:'PUBLISHED',author:{id:1,displayName:'Alice'},category:categories[0],tags:[tags[0]],createdAt:'2026-11-09',updatedAt:'2026-11-09'};
-let writes=[], failSave=false, expired=false;
+let writes=[], failSave=false, expired=false, emptyClassifications=false, failClassifications=false, failTagCreate=false, tagReads=0, tagWrites=0;
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
   res.setHeader('Cache-Control', 'no-store')
+  if(url.pathname==='/image.png') { res.setHeader('Content-Type','image/png');return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZkAAAAASUVORK5CYII=','base64')); }
   if(url.pathname.startsWith('/api/')) {
     res.setHeader('Content-Type','application/json');
     const json=(value,status=200)=>{res.statusCode=status;res.end(JSON.stringify(value))};
-    if(url.pathname==='/api/categories')return json(categories);
-    if(url.pathname==='/api/tags')return json(tags);
+    if(url.pathname==='/api/categories')return failClassifications?json({message:'PRIVATE_ERROR'},500):json(emptyClassifications?[]:categories);
+    if(url.pathname==='/api/tags') {
+      if(req.method==='POST') {
+        tagWrites++;
+        if(!req.headers.authorization)return json({},401);
+        if(failTagCreate)return json({message:'PRIVATE_TAG_ERROR'},500);
+        let body='';for await(const chunk of req)body+=chunk;
+        const name=JSON.parse(body).name.normalize('NFKC').trim();
+        let tag=tags.find(t=>t.name.toLowerCase()===name.toLowerCase());
+        if(!tag){tag={id:100+tags.length,name,slug:'fixture-'+tags.length};tags.push(tag)}
+        return json(tag);
+      }
+      tagReads++;
+      return failClassifications?json({},500):json(emptyClassifications?[]:tags.filter(t=>t.name.toLowerCase().includes((url.searchParams.get('q')||'').toLowerCase())).slice(0,20));
+    }
     if(url.pathname==='/api/users/me')return json({id:1,displayName:'Alice',role:'USER'});
     if(url.pathname==='/api/auth/login')return json({accessToken:'fixture-token',user:{id:1,displayName:'Alice'}});
     if(url.pathname==='/api/articles/search')return json({content:[],totalElements:0,totalPages:0,page:0,size:10});
@@ -106,12 +120,30 @@ try {
   await evaluate('sessionStorage.setItem("jecblog.accessToken","fixture-token")');
   await navigate('/articles/new');await editor();
   assert.equal(await evaluate('document.querySelector("[data-testid=category]").options[1].textContent'),'Backend');
+  assert.equal(await evaluate('document.querySelector("main h1").textContent'),'記事を作成');
+  assert.ok(await evaluate('document.querySelector(".editor-sidebar").getBoundingClientRect().left > document.querySelector(".editor-main").getBoundingClientRect().right'));
+  assert.ok(await evaluate('Math.abs(document.querySelector(".category-field").getBoundingClientRect().top - document.querySelector(".tag-picker").getBoundingClientRect().top) < 3'));
+  assert.ok(await evaluate('(()=>{const logo=document.querySelector(".logo"),r=logo.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(".logo")})()'));
+  await screenshot('editor-desktop-ui');
+  for (const width of [1024,768]) {
+    await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'));
+    assert.ok(await evaluate('document.querySelector(".header-links").getBoundingClientRect().right <= innerWidth'));
+  assert.ok(await evaluate('(()=>{const logo=document.querySelector(".logo"),r=logo.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(".logo")})()'));
+    await screenshot('editor-tablet-'+width);
+  }
+  await send('Emulation.setDeviceMetricsOverride',{width:1340,height:900,deviceScaleFactor:1,mobile:false});
+  await evaluate('window.scrollTo(0,700)');
+  assert.ok(await evaluate('document.querySelector("[data-testid=publish]").getBoundingClientRect().top >= 0 && document.querySelector("[data-testid=publish]").getBoundingClientRect().bottom < innerHeight'));
+  await evaluate('window.scrollTo(0,0)');
   await click('document.querySelector("[data-testid=draft]")');
   await until(()=>evaluate('!!document.querySelector("[role=alert]")'),'required validation');assert.equal(writes.length,0);
   const markdown='# Heading\n\n- Item\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n[Safe](https://example.com)\n\n~~~js\nconst x = 1;\n~~~\n\n<script>window.pwned=true</script>\n<img src=x onerror="window.pwned=true">\n[Bad](javascript:alert(1))';
   await input('title','New article');await input('content',markdown);
+  await input('cover-url',origin+'/missing-image.png');
+  await until(()=>evaluate('document.querySelector(".cover-preview")?.textContent.includes("画像を読み込めませんでした")'),'broken image fallback');
   await evaluate('const sel=document.querySelector("[data-testid=category]");sel.value="7";sel.dispatchEvent(new Event("change",{bubbles:true}))');
-  await click('document.querySelectorAll(".tag-options input")[0]');await click('document.querySelectorAll(".tag-options input")[1]');
+  await click('document.querySelectorAll("[data-tag-option]")[0]');await click('document.querySelectorAll("[data-tag-option]")[1]');
   await click('document.querySelectorAll(".editor-tabs button")[1]');
   await until(()=>evaluate('!!document.querySelector(".preview table")'),'preview table');
   assert.ok(await evaluate('!!document.querySelector(".preview h1") && !!document.querySelector(".preview li") && !!document.querySelector(".preview .hljs-keyword")'));
@@ -122,13 +154,74 @@ try {
   assert.equal(await evaluate('document.querySelector("[data-testid=title]").value'),'New article');
   failSave=false;await click('document.querySelector("[data-testid=draft]")');
   await until(()=>evaluate('location.pathname==="/articles/42" && !!document.querySelector("article .markdown-content h1")'),'draft saved');
-  assert.equal(writes.at(-1).status,'DRAFT');assert.deepEqual(writes.at(-1).tagIds,[9,10]);
+  assert.equal(writes.at(-1).coverImageUrl,origin+'/missing-image.png');assert.equal(writes.at(-1).status,'DRAFT');assert.deepEqual(writes.at(-1).tagIds,[9,10]);
   await navigate('/articles/42/edit');await editor();
-  assert.equal(await evaluate('document.querySelectorAll(".tag-options input:checked").length'),2);
-  await input('title','Updated');await click('document.querySelectorAll(".tag-options input")[0]');
+  assert.equal(await evaluate('document.querySelector("main h1").textContent'),'記事を編集');
+  assert.equal(await evaluate('document.querySelectorAll("[data-tag-remove]").length'),2);
+  assert.equal(await evaluate('document.querySelector("[data-testid=cover-url]").value'),origin+'/missing-image.png');
+  await input('cover-url',origin+'/image.png');
+  await evaluate('const c=document.querySelector("[data-testid=category]");c.selectedIndex=2;c.dispatchEvent(new Event("change",{bubbles:true}))');
+  await input('title','Updated');await click('document.querySelectorAll("[data-tag-remove]")[0]');
   await click('document.querySelector("[data-testid=publish]")');
   await until(()=>evaluate('location.pathname==="/articles/42" && document.querySelector("article h1")?.textContent==="Updated"'),'publish');
-  assert.equal(writes.at(-1).status,'PUBLISHED');assert.deepEqual(writes.at(-1).tagIds,[10]);
+  assert.equal(writes.at(-1).categoryId,8);assert.equal(writes.at(-1).coverImageUrl,origin+'/image.png');assert.equal(writes.at(-1).status,'PUBLISHED');assert.deepEqual(writes.at(-1).tagIds,[10]);
+  await until(()=>evaluate('document.querySelector(".article-detail .article-thumbnail img")?.naturalWidth > 0'),'saved cover image');
+  await navigate('/articles/42/edit');await editor();
+  await input('cover-url','javascript:alert(1)');const previousWrites=writes.length;
+  await click('document.querySelector("[data-testid=publish]")');assert.equal(writes.length,previousWrites);
+  await input('cover-url','');
+  await evaluate('const c=document.querySelector("[data-testid=category]");c.selectedIndex=0;c.dispatchEvent(new Event("change",{bubbles:true}))');
+  await click('document.querySelector("[data-tag-remove]")');
+  await click('document.querySelector("[data-testid=publish]")');
+  await until(()=>evaluate('location.pathname==="/articles/42"'),'clear saved');
+  assert.equal(writes.at(-1).categoryId,null);assert.deepEqual(writes.at(-1).tagIds,[]);assert.equal(writes.at(-1).coverImageUrl,null);
+  emptyClassifications=true;await navigate('/articles/new');await editor();
+  assert.ok(await evaluate('!!document.querySelector(".empty-categories") && !!document.querySelector(".empty-tags")'));
+  emptyClassifications=false;failClassifications=true;await navigate('/articles/new');await editor();
+  assert.ok(await evaluate('document.body.textContent.includes("カテゴリ・タグの取得に失敗")'));
+  assert.equal(await evaluate('document.querySelector("[data-testid=publish]").disabled'),true);
+  failClassifications=false;await click('document.querySelector("[role=alert] button")');
+  await until(()=>evaluate('document.querySelector("[data-testid=category]").options.length===3'),'classification retry');
+  // Search debouncing, selection, creation failure retention, reuse and the 20-tag boundary.
+  const readsBefore=tagReads;
+  await input('tag-search','J');await input('tag-search','Ja');await input('tag-search','Java');
+  await until(()=>evaluate('document.querySelectorAll("[data-tag-option]").length===1'),'tag autocomplete');
+  assert.equal(tagReads-readsBefore,1);
+  await click('document.querySelector("[data-tag-option]")');
+  assert.equal(await evaluate('document.querySelectorAll("[data-tag-remove]").length'),1);
+  assert.equal(await evaluate('document.querySelector("[data-tag-option]").disabled'),true);
+  await click('document.querySelector("[data-tag-remove]")');
+  await input('tag-search','New keyword');
+  await until(()=>evaluate('!!document.querySelector("[data-testid=tag-create]")'),'create option');
+  failTagCreate=true;await click('document.querySelector("[data-testid=tag-create]")');
+  await until(()=>evaluate('document.querySelector(".tag-picker [role=alert]")?.textContent.includes("処理に失敗")'),'tag create failure');
+  assert.equal(await evaluate('document.querySelector("[data-testid=tag-search]").value'),'New keyword');
+  assert.equal(await evaluate('document.body.textContent.includes("PRIVATE_TAG_ERROR")'),false);
+  failTagCreate=false;
+  await click('document.querySelector(".tag-picker [role=alert] button")');
+  await until(()=>evaluate('!!document.querySelector("[data-testid=tag-create]")'),'retry option');
+  await click('document.querySelector("[data-testid=tag-create]")');
+  await until(()=>evaluate('document.querySelector(".selected-tags")?.textContent.includes("New keyword")'),'created tag selected');
+  assert.equal(tagWrites,2);
+  await input('title','Tagged');await input('content','# Body');
+  await click('document.querySelector("[data-testid=draft]")');
+  await until(()=>evaluate('location.pathname==="/articles/42"'),'new tag article saved');
+  assert.equal(writes.at(-1).tagIds[0],tags.at(-1).id);
+  for(let i=0;i<21;i++) tags.push({id:1000+i,name:'Boundary '+i,slug:'boundary-'+i});
+  stored.tags=tags.slice(-21,-1);
+  await navigate('/articles/42/edit');await editor();
+  assert.equal(await evaluate('document.querySelectorAll("[data-tag-remove]").length'),20);
+  await input('tag-search','Boundary 20');
+  await until(()=>evaluate('document.querySelectorAll("[data-tag-option]").length===1'),'limit search');
+  assert.equal(await evaluate('document.querySelector("[data-tag-option]").disabled'),true);
+  await click('document.querySelector("[data-tag-remove]")');
+  await click('document.querySelector("[data-tag-option]")');
+  assert.equal(await evaluate('document.querySelectorAll("[data-tag-remove]").length'),20);
+  await input('tag-search','Another new tag');
+  await until(()=>evaluate('!!document.querySelector("[data-testid=tag-create]")'),'limit create option');
+  assert.equal(await evaluate('document.querySelector("[data-testid=tag-create]").disabled'),true);
+  await evaluate('window.confirm=()=>true');
+  stored.status='PUBLISHED';
   await navigate('/articles/99/edit');await until(()=>evaluate('document.querySelector("[role=alert]")?.textContent.includes("403")'),'owner protection');
   assert.equal(await evaluate('document.querySelector("[data-testid=title]")'),null);
   await evaluate('sessionStorage.removeItem("jecblog.accessToken")');await navigate('/articles/42');
@@ -142,8 +235,12 @@ try {
   expired=false;
   await evaluate('const fields=document.querySelectorAll("main input");fields[0].value="alice@example.com";fields[0].dispatchEvent(new Event("input",{bubbles:true}));fields[1].value="fixture-only";fields[1].dispatchEvent(new Event("input",{bubbles:true}));document.querySelector("main form").requestSubmit()');
   await editor();assert.equal(await evaluate('document.querySelector("[data-testid=title]").value'),'Unsaved');
-  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await screenshot('editor-mobile');
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});  assert.ok(await evaluate('(()=>{const logo=document.querySelector(".logo"),r=logo.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(".logo")})()'));
+  await screenshot('editor-mobile');
   assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'));
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".editor-actions")).position'),'fixed');
+  assert.ok(await evaluate('document.querySelector("[data-testid=publish]").getBoundingClientRect().bottom <= innerHeight'));
+  assert.ok(await evaluate('document.querySelector(".editor-sidebar").getBoundingClientRect().top >= document.querySelector(".editor-main").getBoundingClientRect().bottom'));
   assert.equal(errors.length,0,JSON.stringify(errors));
   console.log('PASS: editor guards, API classifications, validation, Markdown/XSS, draft, publish/edit, failure retention, owner protection, guest visibility, unsaved guard, session recovery, mobile. Fixture APIs only.');
 } finally {

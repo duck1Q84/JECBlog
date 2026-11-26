@@ -24,11 +24,13 @@ let fail = false, latestQuery = null
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
   res.setHeader('Cache-Control', 'no-store')
+  if(url.pathname==='/fixture-image.png') { res.setHeader('Content-Type','image/png');return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZkAAAAASUVORK5CYII=','base64')); }
   if (url.pathname.startsWith('/api/')) {
     res.setHeader('Content-Type', 'application/json')
     if (url.pathname === '/api/categories') return res.end(JSON.stringify(categories))
     if (url.pathname === '/api/tags') return res.end(JSON.stringify(tags))
     if (url.pathname === '/api/articles/search') {
+      articles.forEach(a => { a.coverImageUrl = 'http://' + req.headers.host + '/fixture-image.png' })
       latestQuery = url.search
       if (fail) { res.statusCode = 500; return res.end('{}') }
       assert.equal(url.searchParams.get('publicOnly'), 'true')
@@ -106,6 +108,8 @@ try {
   await ready()
   assert.equal(await evaluate("document.querySelectorAll('.article-card').length"), 10)
   assert.ok(await evaluate("document.body.innerText.includes('検索結果：13件')"))
+  await until(()=>evaluate('document.querySelector(".thumbnail img")?.naturalWidth > 0'),'top thumbnail');
+  assert.equal(await evaluate('document.documentElement.lang'),'ja');
   await screenshot('desktop')
   await click("document.querySelector('.category-list input')")
   await until(() => evaluate("location.search.includes('category=backend') && document.body.innerText.includes('検索結果：7件')"), 'category filter')

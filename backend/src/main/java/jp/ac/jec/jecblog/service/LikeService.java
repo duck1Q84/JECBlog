@@ -23,6 +23,12 @@ public class LikeService {
         return new LikeCountResponse(likes.countByIdArticleId(articleId));
     }
 
+    public jp.ac.jec.jecblog.dto.LikeStatusResponse mine(Long articleId, Long userId) {
+        currentUser(userId);
+        articleService.get(articleId, userId);
+        return new jp.ac.jec.jecblog.dto.LikeStatusResponse(likes.existsById(new LikeId(userId, articleId)));
+    }
+
     @Transactional
     public void like(Long articleId, Long userId) {
         User user = currentUser(userId);

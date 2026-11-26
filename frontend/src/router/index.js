@@ -8,6 +8,8 @@ const router = createRouter({
     { path: '/', name: 'home', component: HomeView },
     { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue') },
     { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
+    { path: '/admin', component: () => import('../layouts/AdminLayout.vue'), meta: { requiresAuth: true, adminLayout: true },
+      children: [{ path: '', name: 'admin-dashboard', component: () => import('../views/AdminDashboardView.vue') }] },
     { path: '/mypage', name: 'mypage', component: () => import('../views/MyPageView.vue'), meta: { requiresAuth: true } },
     { path: '/profile/edit', name: 'profile-edit', component: () => import('../views/ProfileEditView.vue'), meta: { requiresAuth: true } },
     { path: '/articles/new', name: 'article-new', component: () => import('../views/MyArticleView.vue'), meta: { requiresAuth: true, create: true } },

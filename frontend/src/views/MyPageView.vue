@@ -32,6 +32,7 @@ onMounted(() => load())
         <p class="multiline">{{ auth.user.bio || '自己紹介はまだありません' }}</p>
         <p>権限：{{ auth.user.role === 'USER' ? '一般ユーザー' : '不明' }}</p>
         <RouterLink to="/profile/edit">プロフィールを編集する</RouterLink>
+        <RouterLink v-if="auth.user.role === 'ADMIN'" class="admin-entry" to="/admin">管理者ダッシュボード</RouterLink>
       </section>
       <section><h2>自分の記事（公開・下書き）</h2>
         <p v-if="!result.content.length">記事はまだありません。</p>
@@ -52,3 +53,7 @@ onMounted(() => load())
     </div>
   </main>
 </template>
+
+<style scoped>
+.profile-card .admin-entry { margin-left:0; margin-top:12px; }
+</style>

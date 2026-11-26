@@ -13,7 +13,7 @@ function search() {
 function logout() { auth.clear(); router.push('/') }
 </script>
 <template>
-  <header class="site-header">
+  <header v-if="!route.meta.adminLayout" class="site-header">
     <div class="header-inner">
     <RouterLink class="logo" to="/"><UiIcon name="book"/><span>JECBlog</span></RouterLink>
     <form class="header-search" role="search" @submit.prevent="search">

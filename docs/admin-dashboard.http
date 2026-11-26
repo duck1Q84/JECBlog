@@ -1,0 +1,36 @@
+@baseUrl = http://localhost:8080
+
+### Guest: 401
+GET {{baseUrl}}/api/admin/dashboard
+
+### Existing USER login; environment setup: admin-foundation.md
+# @name dashboardUserLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{$processEnv JECBLOG_USER_EMAIL}}",
+  "password": "{{$processEnv JECBLOG_USER_PASSWORD}}"
+}
+
+### USER: 403, no statistics
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{dashboardUserLogin.response.body.$.accessToken}}
+
+### Existing ADMIN login
+# @name dashboardAdminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{$processEnv JECBLOG_ADMIN_EMAIL}}",
+  "password": "{{$processEnv JECBLOG_ADMIN_PASSWORD}}"
+}
+
+### ADMIN: 200; counts and at most 5 articles/users; no credentials or article content
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{dashboardAdminLogin.response.body.$.accessToken}}
+
+### Invalid Token: 401
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer invalid-test-token

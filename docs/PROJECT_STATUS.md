@@ -1,5 +1,48 @@
 # JECBlog プロジェクト進捗・コードレビュー報告
 
+## 最新追記：Admin 第2段階（2026年11月26日）
+
+本追記を以前の記録より優先する。第1段階の実SQL Server移行・ADMIN認可は利用者が成功確認済み。
+
+| 対象 | 状態 | 内容 |
+| --- | --- | --- |
+| AdminLayout / Dashboard | 実装・模擬API検証済み | /admin、MyPage入口、モバイル開閉ナビ、準備中の管理メニュー |
+| Dashboard API | H2自動検証済み | ADMIN限定 /api/admin/dashboard。7つのDB COUNT、直近記事/ユーザー各5件、DTO投影 |
+| 権限・エラー状態 | 自動検証済み | Guest 401/ログイン、USER 403、ADMIN 200、DBロール再確認、Loading/Empty/401/403/500/ネットワーク |
+| 既存機能 | 回帰検証済み | JWT認可機構・記事所有者制限・通常ユーザーAPIの変更なし |
+| 実SQL Server Dashboard | 手動確認待ち | DB構造・接続設定の変更なし。DDL/データ操作なし |
+| 管理操作・7日間グラフ | 未実装 | 第3段階以降に別途検討 |
+
+後端152件成功（Dashboard新規5件）。前端build・10単元テスト・6ブラウザースイート成功。
+ブラウザーテストは模擬APIであり、実SQL ServerのDashboard検証を意味しない。
+仕様・件数の口径・手順：[admin-dashboard.md](admin-dashboard.md)、[REST Client](admin-dashboard.http)。
+コメント総数は返信と軟削除記録を含む。日時は保存UTC、画面JST。commit/pushは行っていない。
+
+
+## 最新追記：Admin 第1段階（2026年11月26日）
+
+以下の第1〜10節は11月9日時点の履歴であり、最新の実装状態はこの追記を優先する。
+直前の通常ユーザー機能/UIは 95b5537、5601f10 まで保存済み。本段階は未コミット。
+
+| 対象 | 状態 | 内容 |
+| --- | --- | --- |
+| ADMINロール・管理API認可 | 実装済み・H2自動検証 | Role=USER/ADMIN、/api/admin/** は hasRole(ADMIN)。Guest 401 / USER 403 / ADMIN 200 |
+| 管理者検証API | 実装済み | GET /api/admin/test → admin authenticated |
+| JWTとDBロール整合性 | 実装済み・H2自動検証 | 署名/期限/issuer検証後、毎回DBのID/email/roleと照合。変更・削除後の旧Tokenは401、再ログインが必要 |
+| 公開APIの提権防止 | 自動検証済み | 登録はUSER固定、Profileでrole変更不可。ADMINにも他人の記事所有者ルールを適用 |
+| USER既存機能 | 回帰検証済み | Tag作成、記事、Like、Commentなどの既存テストを維持 |
+| SQL Server実機 | 未検証・手動レビュー待ち | SOTSU / 25jn01_G08。010/011はファイル生成のみ。実制約名・定義は未照合 |
+| Dashboard / ユーザー・記事・コメント・分類管理 | 未実装 | 本段階では実装しない。管理UIなし |
+| enabled / アカウント停用 | 未実装 | 現Userモデルに該当列・仕組みなし。既存アカウント削除時の認証失効のみ検証 |
+
+手順：[Admin基礎](admin-foundation.md)、[REST Client](admin-foundation.http)。
+制約拡張：[010](sql/010_enable_admin_role.sql)。承認した既存1ユーザーのみの昇格/降格：[011](sql/011_set_user_role_review.sql)。
+アプリのDB接続情報・ddl-auto=validate・H2 test設定・前端は変更していない。
+追加のDB参照はBearer認証ごとに1回。roleの再変更後まで含む個別Tokenブラックリスト機構は未実装。
+
+テスト結果：2026年11月26日、mvnw.cmd test は147件成功（失敗0・エラー0・スキップ0）。追加AdminSecurityIntegrationTestsは13件。H2のみで検証し、SQL Serverへの接続・SQL実行はしていない。前端変更なしのため本段階のfrontend buildは再実行していない。
+
+
 調査日：2026年11月9日（日本時間）
 対象：現在の作業ツリー。ブランチ main、HEAD `2ff9ea0`。
 本書は2026年10月22日の旧スナップショットを更新したもの。

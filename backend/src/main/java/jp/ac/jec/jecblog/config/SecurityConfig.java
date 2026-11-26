@@ -38,6 +38,7 @@ public class SecurityConfig {
         };
         return http
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(paths.matcher("/api/admin"), paths.matcher("/api/admin/**")).hasRole("ADMIN")
                         .requestMatchers(paths.matcher(HttpMethod.POST, "/api/auth/register"),
                                 paths.matcher(HttpMethod.POST, "/api/auth/login")).permitAll()
                         .requestMatchers(paths.matcher(HttpMethod.GET, "/api/articles"),

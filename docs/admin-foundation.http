@@ -1,0 +1,47 @@
+# VS Code REST Client: credentials come from the process environment.
+# Start VS Code from PowerShell after setting the four variables below (see admin-foundation.md).
+@baseUrl = http://localhost:8080
+
+### Guest -> 401 UNAUTHORIZED
+GET {{baseUrl}}/api/admin/test
+
+### Existing ordinary USER login
+# @name loginUser
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{$processEnv JECBLOG_USER_EMAIL}}",
+  "password": "{{$processEnv JECBLOG_USER_PASSWORD}}"
+} {
+  "email": "{{$processEnv JECBLOG_ADMIN_EMAIL}}",
+  "password": "{{$processEnv JECBLOG_ADMIN_PASSWORD}}"
+}
+
+### USER -> 403 FORBIDDEN
+GET {{baseUrl}}/api/admin/test
+Authorization: Bearer {{loginUser.response.body.$.accessToken}}
+
+### Re-login AFTER manually reviewing/executing 010 then 011 for the chosen existing account.
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+
+
+### ADMIN -> 200 {"message":"admin authenticated"}
+GET {{baseUrl}}/api/admin/test
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+### ADMIN retains profile access; no passwordHash in response
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+### After manually revoking THIS administrator using 011 (ADMIN -> USER): old token -> 401.
+# Do NOT re-run loginAdmin before this check.
+GET {{baseUrl}}/api/admin/test
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+### Invalid token -> 401; deliberately not a real JWT
+GET {{baseUrl}}/api/admin/test
+Authorization: Bearer invalid-test-token

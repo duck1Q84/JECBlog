@@ -4,15 +4,15 @@ import java.time.LocalDateTime;
 import jp.ac.jec.jecblog.entity.Comment;
 
 public record CommentResponse(Long id, Long articleId, String content, Long parentCommentId,
-                              CommentAuthorResponse author, boolean hidden,
+                              CommentAuthorResponse author, boolean hidden, boolean adminHidden,
                               LocalDateTime createdAt, LocalDateTime updatedAt) {
     public static CommentResponse from(Comment comment) {
         return new CommentResponse(comment.getId(), comment.getArticle().getId(),
-                comment.isHidden() ? "[deleted]" : comment.getContent(),
+                comment.isHidden() ? "[deleted]" : comment.getAdminHiddenAt() != null ? "[hidden]" : comment.getContent(),
                 comment.getParentComment() == null ? null : comment.getParentComment().getId(),
-                comment.isHidden() ? null : new CommentAuthorResponse(comment.getUser().getId(),
+                comment.isHidden() || comment.getAdminHiddenAt() != null ? null : new CommentAuthorResponse(comment.getUser().getId(),
                         comment.getUser().getDisplayName(), comment.getUser().getAvatarUrl()),
-                comment.isHidden(), comment.getCreatedAt(), comment.getUpdatedAt());
+                comment.isHidden(), comment.getAdminHiddenAt() != null, comment.getCreatedAt(), comment.getUpdatedAt());
     }
 
     @Override

@@ -53,6 +53,13 @@ public class Comment {
         this.content = content;
     }
 
+    @Column(name = "admin_hidden_at")
+    private LocalDateTime adminHiddenAt;
+
+    public void setAdminHidden(boolean hidden) {
+        adminHiddenAt = hidden ? LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS) : null;
+    }
+
     public void hide() { hidden = true; }
 
     @PrePersist

@@ -138,6 +138,11 @@ try {
   await until(()=>evaluate('document.querySelector(".article-comments [role=alert]")?.textContent.includes("処理に失敗")'),'comment error');
   assert.equal(await evaluate('document.querySelector("#comment-input").value'),'Retain input');failComments=false;
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await screenshot('mobile');assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
+  comments[1].adminHidden=true;comments[1].content='[hidden]';comments[1].author=null;
+  await navigate('/articles/42');await until(()=>evaluate('document.querySelectorAll(".comment-list li").length===4'),'moderated thread');
+  const moderated=await evaluate('(()=>{const c=Array.from(document.querySelectorAll("[data-comment-id]")).find(c=>Number(c.dataset.commentId)===2);return {text:c.textContent,author:!!c.querySelector("strong"),buttons:c.querySelectorAll("button").length}})()');
+  assert.ok(moderated.text.includes('このコメントは管理者により非表示にされています。'));assert.ok(!moderated.text.includes('[hidden]'));assert.equal(moderated.author,false);assert.equal(moderated.buttons,0);
+  assert.ok(await evaluate('Array.from(document.querySelectorAll(".comment-body")).some(c=>c.textContent==="Nested reply")'));
   comments=[];await navigate('/articles/42');await until(()=>evaluate('!!document.querySelector(".empty-comments")'),'empty');
   await navigate('/articles/404');await until(()=>evaluate('document.querySelector("[role=alert]")?.textContent.includes("見つかりません")'),'404');assert.equal(await evaluate('document.querySelector(".article-comments")'),null);
   assert.equal(errors.length,0,JSON.stringify(errors));console.log('PASS: guest/count/login, like/unlike/reload/error, comment/reply/own-delete/soft-delete, duplicate protection, empty/error/404/mobile. Fixture APIs only.');

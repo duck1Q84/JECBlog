@@ -102,7 +102,7 @@ try {
   assert.ok(await evaluate("document.querySelector('.recent-articles').innerText.includes('管理画面のテスト記事')"))
   assert.ok(await evaluate("document.querySelector('.recent-users').innerText.includes('管理者')"))
   assert.ok(await evaluate("document.querySelector('.recent-articles time').innerText.includes('9:00:00')"),'explicit JST display')
-  assert.equal(await evaluate("document.querySelectorAll('.admin-navigation button:disabled').length"),3)
+  assert.equal(await evaluate("document.querySelectorAll('.admin-navigation button:disabled').length"),2)
   assert.equal(await evaluate("document.querySelector('.dashboard-link').getAttribute('aria-current')"),'page')
   for(const width of [1440,1280,768,390]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false})

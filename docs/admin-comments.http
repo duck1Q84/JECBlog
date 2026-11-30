@@ -1,0 +1,113 @@
+@baseUrl = http://localhost:8080
+
+### 先に014を手動適用しvalidateで起動。認証情報はローカル環境変数のみ。
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{JECBLOG_ADMIN_EMAIL}}",
+  "password": "{{JECBLOG_ADMIN_PASSWORD}}"
+}
+
+###
+# @name loginUser
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{JECBLOG_USER_EMAIL}}",
+  "password": "{{JECBLOG_USER_PASSWORD}}"
+}
+
+### テスト用記事（手動でSend Request）
+# @name createArticle
+POST {{baseUrl}}/api/articles
+Authorization: Bearer {{loginUser.response.body.accessToken}}
+Content-Type: application/json
+
+{"title":"コメント管理の確認","content":"手動確認用の記事です。","status":"PUBLISHED","tagIds":[]}
+
+###
+# @name parent
+POST {{baseUrl}}/api/articles/{{createArticle.response.body.id}}/comments
+Authorization: Bearer {{loginUser.response.body.accessToken}}
+Content-Type: application/json
+
+{"content":"親コメント"}
+
+###
+# @name reply
+POST {{baseUrl}}/api/articles/{{createArticle.response.body.id}}/comments
+Authorization: Bearer {{loginUser.response.body.accessToken}}
+Content-Type: application/json
+
+{"content":"残る返信","parentCommentId":{{parent.response.body.id}}}
+
+### ADMIN 一覧、検索・ページ
+GET {{baseUrl}}/api/admin/comments?q=コメント&article=確認&page=0&size=10
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+
+### 詳細・直接の返信ページ
+GET {{baseUrl}}/api/admin/comments/{{parent.response.body.id}}?replyPage=0
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+
+### 非表示。繰返しても200
+PATCH {{baseUrl}}/api/admin/comments/{{parent.response.body.id}}/visibility
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{"hidden":true}
+
+### 非表示状態で検索
+GET {{baseUrl}}/api/admin/comments?status=HIDDEN&page=0&size=10
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+
+### Guest：親本文は[hidden]、author=null、返信は残る
+GET {{baseUrl}}/api/articles/{{createArticle.response.body.id}}/comments
+
+### 非表示の親への新規返信404
+POST {{baseUrl}}/api/articles/{{createArticle.response.body.id}}/comments
+Authorization: Bearer {{loginUser.response.body.accessToken}}
+Content-Type: application/json
+
+{"content":"拒否される返信","parentCommentId":{{parent.response.body.id}}}
+
+### 表示へ戻す200
+PATCH {{baseUrl}}/api/admin/comments/{{parent.response.body.id}}/visibility
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{"hidden":false}
+
+### 作者が親を削除204（既存の軟削除API）
+DELETE {{baseUrl}}/api/comments/{{parent.response.body.id}}
+Authorization: Bearer {{loginUser.response.body.accessToken}}
+
+### 作者削除を復元できない409
+PATCH {{baseUrl}}/api/admin/comments/{{parent.response.body.id}}/visibility
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{"hidden":false}
+
+### 親は[deleted]、返信は残る
+GET {{baseUrl}}/api/articles/{{createArticle.response.body.id}}/comments
+
+### Guest401
+GET {{baseUrl}}/api/admin/comments
+
+### USER403
+PATCH {{baseUrl}}/api/admin/comments/{{reply.response.body.id}}/visibility
+Authorization: Bearer {{loginUser.response.body.accessToken}}
+Content-Type: application/json
+
+{"hidden":true}
+
+### Dashboardは保持記録全件（隠蔽/削除で減らない）
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+
+### 確認：ADMIN権限
+GET {{baseUrl}}/api/admin/test
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}

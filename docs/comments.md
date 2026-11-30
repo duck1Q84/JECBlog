@@ -1,5 +1,7 @@
 # Comment / Reply Thread
 
+> Admin第5段階で独立した管理非表示状態を追加。一般レスポンスのadminHidden、専用占位、新規返信制限については [admin-comments.md](admin-comments.md) を優先する。作者のis_hidden削除の意味は変更しない。
+
 ## API
 
 | API | 权限 | 成功响应 |

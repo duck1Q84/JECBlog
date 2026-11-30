@@ -1,5 +1,30 @@
 # JECBlog プロジェクト進捗・コードレビュー報告
 
+## 最新追記：Admin 第5段階・コメント管理（2026年11月30日）
+
+この追記を過去記録より優先する。開始時Git clean、HEAD add18ae（第4段階のコードを含む）。本段階は未コミット。
+対象DBは10.32.97.1\SOTSU / 25jn01_G08 / dbo。実SQL Serverへの接続・DDL・データ操作は一切未実施。
+
+| 機能 | 状態 | 内容 |
+| --- | --- | --- |
+| コメント管理一覧/詳細 | 実装・自動検証済み | 内容/投稿者/記事検索、3状態、DBページング、親/直接返信、削除記事の識別 |
+| 管理非表示/復元 | 実装・H2検証済み | 独立admin_hidden_at、本文と返信保持、冪等200、作者削除は409 |
+| 一般コメント表示 | 回帰検証済み | 管理非表示は本文/作者を返さず専用占位、返信保持、新規返信404 |
+| Dashboard | 口径維持 | 総コメント数は作者削除/管理非表示/削除記事を含む保持レコード全件 |
+| TOP人気順 | 非表示除外を追加 | 管理非表示は既存30日コメント加点から除外。閲覧/Like・重みは不変 |
+| DB移行014 | スクリプトのみ作成 | admin_hidden_at DATETIME2(6) NULL。手動適用前に新版backendを学校DBで起動しない |
+| 実SQL Server | 未検証 | 列/制約・ロック・照合順序・validate起動と操作の手動確認が必要 |
+
+検証結果：backend全178件成功（追加8件）、frontend npm.cmd run build成功、既存単元10件成功。
+ローカル模擬APIによるEdgeブラウザー6スイート成功：Admin Comments / Dashboard / Users / Articles、Article Interactions、TOP。
+管理コメント一覧/詳細は1440・1280・768・390pxの横溢れなし。390pxスクリーンショットを目視確認。
+公開UIの管理非表示占位、作者/操作の非表示、子返信保持も追加検証。実DBテストとは区別する。
+JWT/auth_version、Article管理削除、接続設定、ddl-auto=validate、Dashboard口径は変更なし。
+
+詳細：[admin-comments.md](admin-comments.md)、[REST Client](admin-comments.http)、[014移行](sql/014_add_comment_admin_hidden_at.sql)。
+未実装：カテゴリ/タグ管理、管理操作監査ログ、独立Ranking。次は本段階の移行レビューと実機確認を先に行う。
+
+
 ## 最新追記：Admin 第4段階（2026年11月30日）
 
 過去の記録より本追記を優先する。第3段階は325bf26に保存済み、012移行/実SQL Server操作は利用者が確認済み。

@@ -38,7 +38,7 @@ public class ArticleBrowseRepositoryImpl implements ArticleBrowseRepository {
                   + " + 3L * (select count(l) from ArticleLike l where l.article.id = a.id"
                   + " and l.createdAt >= :since and l.createdAt <= :asOf)"
                   + " + 5L * (select count(c) from Comment c where c.article.id = a.id"
-                  + " and c.hidden = false and c.createdAt >= :since and c.createdAt <= :asOf)) desc, " : "")
+                  + " and c.hidden = false and c.adminHiddenAt is null and c.createdAt >= :since and c.createdAt <= :asOf)) desc, " : "")
                 + "a.createdAt desc, a.id desc";
         TypedQuery<Article> query = em.createQuery("select a from Article a join fetch a.author"
                 + " left join fetch a.category" + where + order, Article.class);

@@ -36,7 +36,7 @@ public class CommentService {
         Comment parent = request.parentCommentId() == null ? null
                 : comments.findByIdAndArticleId(request.parentCommentId(), articleId)
                         .orElseThrow(CommentNotFoundException::new);
-        if (parent != null && parent.isHidden()) throw new CommentNotFoundException();
+        if (parent != null && (parent.isHidden() || parent.getAdminHiddenAt() != null)) throw new CommentNotFoundException();
         // Parents must already exist; neither the generated ID nor parent is writable later.
         Comment comment = new Comment(article, user, parent, request.content());
         return CommentResponse.from(comments.saveAndFlush(comment));

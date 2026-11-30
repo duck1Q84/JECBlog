@@ -10,14 +10,14 @@ const auth = useAuthStore(), route = useRoute()
 const comments = ref([]), loading = ref(false), busy = ref(false), error = ref(''), notice = ref(''), content = ref(''), parent = ref(null), input = ref(null), loaded = ref(false)
 const rows = computed(() => commentThreads(comments.value))
 const login = computed(() => ({ name: 'login', query: { redirect: route.fullPath } }))
-const owns = comment => auth.isAuthenticated && !comment.hidden && auth.user && String(auth.user.id) === String(comment.author?.id)
+const owns = comment => auth.isAuthenticated && !comment.hidden && !comment.adminHidden && auth.user && String(auth.user.id) === String(comment.author?.id)
 let generation = 0
 onBeforeUnmount(() => generation++)
 async function refresh(current = generation) {
   const data = await getComments(props.articleId)
   if (current === generation) {
     comments.value = data; loaded.value = true
-    if (parent.value && !data.some(c => c.id === parent.value.id && !c.hidden)) parent.value = null
+    if (parent.value && !data.some(c => c.id === parent.value.id && !c.hidden && !c.adminHidden)) parent.value = null
   }
 }
 async function load() {
@@ -30,7 +30,7 @@ async function load() {
   finally { if (current === generation) loading.value = false }
 }
 async function reply(comment) {
-  if (busy.value || comment.hidden) return
+  if (busy.value || comment.hidden || comment.adminHidden) return
   parent.value = comment
   await nextTick(); input.value?.focus()
 }
@@ -70,11 +70,11 @@ watch(() => [props.articleId, auth.token], () => { comments.value = []; content.
     <p v-if="notice" role="status">{{ notice }}</p>
     <p v-if="loaded && !loading && !rows.length" class="empty-comments">まだコメントはありません。</p>
     <ol class="comment-list">
-      <li v-for="row in rows" :key="row.comment.id" :data-comment-id="row.comment.id" :class="{ 'is-hidden': row.comment.hidden, 'is-reply': row.depth > 0 }" :style="{ marginLeft: Math.min(row.depth, 4) * 12 + 'px' }">
-        <p class="comment-meta"><strong v-if="!row.comment.hidden">{{ row.comment.author?.displayName ?? '不明なユーザー' }}</strong> <time :datetime="row.comment.createdAt">{{ row.comment.createdAt?.replace('T', ' ') }}</time></p>
+      <li v-for="row in rows" :key="row.comment.id" :data-comment-id="row.comment.id" :class="{ 'is-hidden': row.comment.hidden || row.comment.adminHidden, 'is-reply': row.depth > 0 }" :style="{ marginLeft: Math.min(row.depth, 4) * 12 + 'px' }">
+        <p class="comment-meta"><strong v-if="!row.comment.hidden && !row.comment.adminHidden">{{ row.comment.author?.displayName ?? '不明なユーザー' }}</strong> <time :datetime="row.comment.createdAt">{{ row.comment.createdAt?.replace('T', ' ') }}</time></p>
         <small v-if="row.comment.parentCommentId != null">↳ コメント #{{ row.comment.parentCommentId }} への返信</small>
-        <p class="comment-body">{{ row.comment.hidden ? 'このコメントは削除されました。' : row.comment.content }}</p>
-        <div v-if="auth.isAuthenticated && !row.comment.hidden" class="comment-actions">
+        <p class="comment-body">{{ row.comment.hidden ? 'このコメントは削除されました。' : row.comment.adminHidden ? 'このコメントは管理者により非表示にされています。' : row.comment.content }}</p>
+        <div v-if="auth.isAuthenticated && !row.comment.hidden && !row.comment.adminHidden" class="comment-actions">
           <button :disabled="busy || loading" @click="reply(row.comment)">返信</button>
           <button v-if="owns(row.comment)" class="delete-comment" :disabled="busy || loading" @click="remove(row.comment)">削除</button>
         </div>

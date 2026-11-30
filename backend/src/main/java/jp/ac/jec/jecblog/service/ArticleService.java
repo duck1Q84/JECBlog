@@ -126,7 +126,8 @@ public class ArticleService {
     @Transactional
     public ArticleResponse update(Long id, ArticleRequest request, Long currentUserId) {
         currentUser(currentUserId);
-        Article article = find(id);
+        Article article = articleRepository.findByIdForUpdate(id).orElseThrow(ArticleNotFoundException::new);
+        requireActive(article);
         requireOwner(article, currentUserId);
         article.update(request.title(), request.content(), request.status());
         article.setCoverImageUrl(request.coverImageUrl());
@@ -138,6 +139,7 @@ public class ArticleService {
     public void delete(Long id, Long currentUserId) {
         currentUser(currentUserId);
         Article article = articleRepository.findByIdForUpdate(id).orElseThrow(ArticleNotFoundException::new);
+        requireActive(article);
         requireOwner(article, currentUserId);
         comments.detachParentsForArticle(id);
         comments.deleteForArticle(id);
@@ -146,8 +148,12 @@ public class ArticleService {
     }
 
     private Article find(Long id) {
-        return articleRepository.findById(id).orElseThrow(ArticleNotFoundException::new);
+        Article article = articleRepository.findById(id).orElseThrow(ArticleNotFoundException::new);
+        requireActive(article);
+        return article;
     }
+
+    private void requireActive(Article article) { if (article.getAdminDeletedAt()!=null) throw new ArticleNotFoundException(); }
 
     private User currentUser(Long id) {
         if (id == null) {

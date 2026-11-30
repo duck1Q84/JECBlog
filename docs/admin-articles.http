@@ -1,0 +1,81 @@
+# Manual requests. Select an approved TEST article before any mutation.
+@baseUrl = http://localhost:8080
+@targetArticleId =
+
+### Guest -> 401
+GET {{baseUrl}}/api/admin/articles
+
+### Existing USER login
+# @name articleUserLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{$processEnv JECBLOG_USER_EMAIL}}","password":"{{$processEnv JECBLOG_USER_PASSWORD}}"}
+
+### USER -> 403
+GET {{baseUrl}}/api/admin/articles
+Authorization: Bearer {{articleUserLogin.response.body.$.accessToken}}
+
+### ADMIN login
+# @name articleAdminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{$processEnv JECBLOG_ADMIN_EMAIL}}","password":"{{$processEnv JECBLOG_ADMIN_PASSWORD}}"}
+
+### List all authors including drafts
+GET {{baseUrl}}/api/admin/articles?page=0&size=10&sort=newest
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+
+### Search and status; add categoryId from GET /api/categories if needed
+GET {{baseUrl}}/api/admin/articles?q=Java&status=PUBLISHED&sort=oldest&page=0&size=10
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+
+### Review target; does not record a view
+GET {{baseUrl}}/api/admin/articles/{{targetArticleId}}
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+
+### MANUAL APPROVAL: stop publication
+PATCH {{baseUrl}}/api/admin/articles/{{targetArticleId}}/status
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"status":"DRAFT"}
+
+### MANUAL APPROVAL: publish
+PATCH {{baseUrl}}/api/admin/articles/{{targetArticleId}}/status
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"status":"PUBLISHED"}
+
+### Invalid status -> 400
+PATCH {{baseUrl}}/api/admin/articles/{{targetArticleId}}/status
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"status":"DELETED"}
+
+### DANGER: manual approval, reviewed TEST article ONLY. No restore API.
+DELETE {{baseUrl}}/api/admin/articles/{{targetArticleId}}
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+
+### After deletion -> 404
+GET {{baseUrl}}/api/articles/{{targetArticleId}}
+
+### After deletion -> 404
+GET {{baseUrl}}/api/articles/{{targetArticleId}}/comments
+
+### After deletion -> 404
+GET {{baseUrl}}/api/articles/{{targetArticleId}}/likes/count
+
+### Counts/recent articles exclude deleted article
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+
+### After deletion -> 409 (must not restore)
+PATCH {{baseUrl}}/api/admin/articles/{{targetArticleId}}/status
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"status":"PUBLISHED"}

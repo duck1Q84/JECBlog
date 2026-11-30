@@ -1,5 +1,30 @@
 # JECBlog プロジェクト進捗・コードレビュー報告
 
+## 最新追記：Admin 第4段階（2026年11月30日）
+
+過去の記録より本追記を優先する。第3段階は325bf26に保存済み、012移行/実SQL Server操作は利用者が確認済み。
+作業開始時のGitはclean。本段階は未コミット、学校DBへのSQL実行はなし。
+
+| 機能 | 状態 | 内容 |
+| --- | --- | --- |
+| 管理記事一覧/詳細 | 実装・H2/模擬API検証済み | 全投稿者の公開/下書き、検索、状態/カテゴリ、DBページング/並び替え、安全Markdown。閲覧記録なし |
+| 公開停止/再公開 | 実装・自動検証済み | ADMIN専用PATCH、DRAFT/PUBLISHED維持、作者/本文は不変 |
+| 管理削除 | 実装・自動検証済み | admin_deleted_at UTCによる軟削除、関連行保持、公開アクセス不可、再公開409 |
+| 統計整合性 | 自動検証済み | Dashboard記事数/最近投稿、Admin一覧/投稿数、MyPage/検索/タグ利用数は管理削除を除外 |
+| DB移行 | 未実行 | 013、DATETIME2(6) NULL。新backend起動前に手動適用必須 |
+| 実SQL Server | 手動確認待ち | 実列/FK/ロック/照合/画面・統計を確認すること |
+
+backend全170件成功（追加7件）。frontend build、単元10件、Admin記事/Dashboard/ユーザー、TOP、Editor、Interactions、site-uiブラウザー回帰成功。
+ブラウザーは模擬API。1440/1280/768/390pxで横溢れなし、スクリーンショットも確認。
+JWT/auth_version/接続設定/ddl-auto=validate/普通記事所有者ルールは維持。
+CommentServiceの変更は管理削除済み記事のコメント変更を止める親可視性チェックのみ。
+既存作者削除は物理削除のまま。管理削除は別列・別APIで区別する。関連Like/Comment/Viewsは保持。
+Dashboard総コメント数は保持行全件を数えるため管理削除では減らない。
+
+手順：[admin-articles.md](admin-articles.md)、[REST Client](admin-articles.http)、[013移行](sql/013_add_article_admin_deleted_at.sql)。
+未実装：削除復元、管理操作監査一覧、コメント/Category/Tag管理。commit/pushなし。
+
+
 ## 最新追記：Admin 第3段階（2026年11月26日）
 
 この追記を過去の記録より優先する。第2段階Dashboardは利用者により実SQL Serverで確認済み。

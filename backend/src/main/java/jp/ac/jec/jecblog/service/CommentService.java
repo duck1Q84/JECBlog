@@ -49,7 +49,8 @@ public class CommentService {
         if (!comment.getUser().getId().equals(userId)) {
             throw new AccessDeniedException("Only the author may delete this comment");
         }
-        articles.findByIdForUpdate(comment.getArticle().getId()).orElseThrow(CommentNotFoundException::new);
+        var lockedArticle = articles.findByIdForUpdate(comment.getArticle().getId()).orElseThrow(CommentNotFoundException::new);
+        if (lockedArticle.getAdminDeletedAt()!=null) throw new CommentNotFoundException();
         // Refresh after the article lock so concurrent deletions observe the committed hidden flag.
         entityManager.refresh(comment);
         if (comment.isHidden()) throw new CommentNotFoundException();

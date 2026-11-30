@@ -11,7 +11,7 @@ public interface TagRepository extends JpaRepository<Tag, Long> {
     @Query("""
             select t from Tag t order by
               (select count(a) from Article a join a.tags used
-               where used.id = t.id and a.status = :published) desc, t.id
+               where a.adminDeletedAt is null and used.id = t.id and a.status = :published) desc, t.id
             """)
     List<Tag> findByPublishedUsage(@Param("published") ArticleStatus published);
 }

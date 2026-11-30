@@ -11,7 +11,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, Article
     @EntityGraph(attributePaths = {"author", "category", "tags"})
     @Query("""
             select a from Article a join fetch a.author
-            where a.status = :published or a.author.id = :viewerId
+            where a.adminDeletedAt is null and (a.status = :published or a.author.id = :viewerId)
             order by a.createdAt desc, a.id desc
             """)
     List<Article> findVisible(@Param("published") ArticleStatus published, @Param("viewerId") Long viewerId);
@@ -20,12 +20,12 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, Article
     @EntityGraph(attributePaths = {"author", "category"})
     @Query(value = """
             select a from Article a
-            where (a.status = :published or a.author.id = :viewerId)
+            where a.adminDeletedAt is null and (a.status = :published or a.author.id = :viewerId)
               and (a.title like :keyword escape '!' or a.content like :keyword escape '!')
             order by a.createdAt desc, a.id desc
             """, countQuery = """
             select count(a) from Article a
-            where (a.status = :published or a.author.id = :viewerId)
+            where a.adminDeletedAt is null and (a.status = :published or a.author.id = :viewerId)
               and (a.title like :keyword escape '!' or a.content like :keyword escape '!')
             """)
     org.springframework.data.domain.Page<Article> searchVisible(
@@ -33,6 +33,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, Article
             @Param("viewerId") Long viewerId, org.springframework.data.domain.Pageable pageable);
 
     @EntityGraph(attributePaths = {"author", "category"})
+    @Query(value="select a from Article a where a.author.id=:authorId and a.adminDeletedAt is null order by a.createdAt desc,a.id desc",
+        countQuery="select count(a) from Article a where a.author.id=:authorId and a.adminDeletedAt is null")
     org.springframework.data.domain.Page<Article> findByAuthorIdOrderByCreatedAtDescIdDesc(
             Long authorId, org.springframework.data.domain.Pageable pageable);
 

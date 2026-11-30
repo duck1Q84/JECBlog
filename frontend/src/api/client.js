@@ -16,6 +16,7 @@ export function configureAuthentication(auth, onUnauthorized) {
   })
 }
 const messages = {
+  ARTICLE_ADMIN_DELETED: 'この記事は管理者により削除されています。再公開や再削除はできません。',
   USER_NOT_FOUND: 'ユーザーが見つかりません。', SELF_ADMIN_CHANGE: '自分自身の管理者権限の解除・アカウント無効化はできません。',
   LAST_ACTIVE_ADMIN: '最後の有効な管理者を変更することはできません。', UPDATE_CONFLICT: '他の操作と競合しました。再読み込みして確認してください。',
   ARTICLE_NOT_FOUND: '記事が見つかりません。', COMMENT_NOT_FOUND: 'コメントが見つからないか、削除されています。',

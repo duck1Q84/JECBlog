@@ -14,7 +14,7 @@ public class ArticleBrowseRepositoryImpl implements ArticleBrowseRepository {
     @Override
     public Page<Article> browsePublished(String keyword, String category, List<String> tags,
                                          String sort, Pageable page, java.time.LocalDateTime asOf) {
-        StringBuilder where = new StringBuilder(" where a.status = :status");
+        StringBuilder where = new StringBuilder(" where a.adminDeletedAt is null and a.status = :status");
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("status", ArticleStatus.PUBLISHED);
         if (!keyword.isEmpty()) {

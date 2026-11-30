@@ -55,6 +55,12 @@ public class Article {
         this.tags.addAll(tags);
         updatedAt = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
     }
+    // Admin-only soft deletion; not an author delete and not a third publication status.
+    @Column(name = "admin_deleted_at")
+    private LocalDateTime adminDeletedAt;
+    public void adminDelete() { adminDeletedAt = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS); }
+    public void changePublicationStatus(ArticleStatus status) { this.status = status; }
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
     @Column(name = "updated_at", nullable = false)

@@ -10,6 +10,11 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(AdminArticleException.class)
+    public ResponseEntity<ApiError> adminArticleDeleted(AdminArticleException e) {
+        return ResponseEntity.status(409).body(ApiError.of("ARTICLE_ADMIN_DELETED", "Article was deleted by an administrator"));
+    }
+
     @ExceptionHandler(AdminUserException.class)
     public ResponseEntity<ApiError> adminUser(AdminUserException e) {
         return ResponseEntity.status(e.getStatus()).body(ApiError.of(e.getCode(), "User management request rejected"));

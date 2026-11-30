@@ -21,7 +21,10 @@ public class CurrentUserAuthorities {
     @Transactional(readOnly = true)
     public Collection<GrantedAuthority> resolve(Jwt jwt) {
         var user = users.findById(Long.valueOf(jwt.getSubject())).orElseThrow(this::invalidToken);
-        if (!user.getEmail().equals(jwt.getClaimAsString("email"))
+        Object version = jwt.getClaims().get("authVersion");
+        boolean versionMatches = version == null ? user.getAuthVersion() == 0
+                : version instanceof Number n && n.longValue() == user.getAuthVersion() && n.doubleValue() == n.longValue();
+        if (!user.isEnabled() || !versionMatches || !user.getEmail().equals(jwt.getClaimAsString("email"))
                 || !user.getRole().name().equals(jwt.getClaimAsString("role"))) {
             // Both promotion and demotion invalidate the previous role snapshot.
             throw invalidToken();

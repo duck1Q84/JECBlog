@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Nationalized;
 
+@org.hibernate.annotations.DynamicUpdate
 @Entity
 @Table(name = "jecblog_users", schema = "dbo", uniqueConstraints =
         @UniqueConstraint(name = "uk_jecblog_users_email", columnNames = "email"))
@@ -46,6 +47,15 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role = Role.USER;
+
+    @Column(nullable = false)
+    private boolean enabled = true;
+
+    @Column(name = "auth_version", nullable = false)
+    private long authVersion = 0;
+
+    public void changeRole(Role role) { if (this.role != role) { this.role = role; authVersion++; } }
+    public void changeEnabled(boolean enabled) { if (this.enabled != enabled) { this.enabled = enabled; authVersion++; } }
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

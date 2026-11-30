@@ -1,5 +1,33 @@
 # JECBlog プロジェクト進捗・コードレビュー報告
 
+## 最新追記：Admin 第3段階（2026年11月26日）
+
+この追記を過去の記録より優先する。第2段階Dashboardは利用者により実SQL Serverで確認済み。
+第1・第2段階は 37711d7 に保存済み。本段階は未コミット。
+
+| 対象 | 状態 | 内容 |
+| --- | --- | --- |
+| ユーザー一覧・詳細 | 実装・模擬API検証済み | /admin/users、/admin/users/:id、検索/role/状態フィルタ・DBページング・投稿数 |
+| role変更・有効/無効 | H2・模擬API検証済み | ADMIN限定PATCH、確認dialog、自分の降格/無効化禁止、最後の有効ADMIN保護 |
+| 同時実行保護 | H2並行テスト済み | 共通行の悲観ロック、READ_COMMITTED、ロック後actor/version再確認。実SQL Server検証待ち |
+| 認証失効 | 自動検証済み | enabledとauth_version。停用中はログイン/旧JWT不可。再有効化後も旧Token不可 |
+| DB移行 | スクリプトのみ準備済み・未実行 | 012、enabled BIT / auth_version BIGINT。旧データ維持。新コード起動前に手動移行必須 |
+| Dashboard集計 | 維持 | totalUsersは有効/無効の全ユーザー。統計ルール変更なし |
+| 管理者による記事/コメント/分類/タグ操作 | 未実装 | 今回の対象外 |
+
+最終検証：backend 163件成功（追加11件、失敗0・エラー0）。frontend build成功、単元10件成功。
+Admin Users、Admin Dashboard、site-uiブラウザーテスト成功。1440/1280/768/390pxで横溢れなし、スクリーンショット確認済み。
+ブラウザーテストは模擬API、後端は隔離H2。学校SQL ServerのDDL/API/ロックは未検証・未実行。
+前回のusage limitで未保存だったテストと文書を補完し、既存実装を継続した。
+接続設定・ddl-auto=validate・学校データは変更していない。commit/pushなし。
+
+**注意：012を手動レビュー・実行するまで新版バックエンドを学校DBで起動しない。**
+手順・安全前提・ロールバック：[admin-users.md](admin-users.md)。[REST Client](admin-users.http)。
+移行：[012_add_user_account_status.sql](sql/012_add_user_account_status.sql)。
+変更したファイル一覧は本タスクのGit差分に記録される。
+
+
+
 ## 最新追記：Admin 第2段階（2026年11月26日）
 
 本追記を以前の記録より優先する。第1段階の実SQL Server移行・ADMIN認可は利用者が成功確認済み。

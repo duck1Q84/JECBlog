@@ -16,6 +16,8 @@ export function configureAuthentication(auth, onUnauthorized) {
   })
 }
 const messages = {
+  USER_NOT_FOUND: 'ユーザーが見つかりません。', SELF_ADMIN_CHANGE: '自分自身の管理者権限の解除・アカウント無効化はできません。',
+  LAST_ACTIVE_ADMIN: '最後の有効な管理者を変更することはできません。', UPDATE_CONFLICT: '他の操作と競合しました。再読み込みして確認してください。',
   ARTICLE_NOT_FOUND: '記事が見つかりません。', COMMENT_NOT_FOUND: 'コメントが見つからないか、削除されています。',
   CATEGORY_NOT_FOUND: '選択したカテゴリが見つかりません。', TAG_NOT_FOUND: '選択したタグが見つかりません。',
   FORBIDDEN: 'この操作を行う権限がありません。', UNAUTHORIZED: 'ログインが必要です。もう一度ログインしてください。',

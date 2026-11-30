@@ -6,7 +6,7 @@ import { errorMessage } from '../api/client'
 import UiIcon from '../components/UiIcon.vue'
 const auth = useAuthStore(), router = useRouter()
 const checking = ref(true), allowed = ref(false), denied = ref(false), error = ref(''), menuOpen = ref(false)
-const planned = ['ユーザー管理', '記事管理', 'コメント管理', 'カテゴリ管理', 'タグ管理']
+const planned = ['記事管理', 'コメント管理', 'カテゴリ管理', 'タグ管理']
 async function check() {
   checking.value = true; allowed.value = false; denied.value = false; error.value = ''
   try { const user = await auth.loadProfile(); allowed.value = user.role === 'ADMIN'; denied.value = !allowed.value }
@@ -29,6 +29,7 @@ onMounted(check)
       <p class="admin-label">管理者コンソール</p>
       <nav id="admin-navigation" class="admin-navigation" :class="{ open: menuOpen }" aria-label="管理メニュー">
         <RouterLink class="dashboard-link" to="/admin" @click="menuOpen = false"><UiIcon name="chart"/>ダッシュボード</RouterLink>
+        <RouterLink class="users-link" to="/admin/users" @click="menuOpen = false">ユーザー管理</RouterLink>
         <button v-for="item in planned" :key="item" disabled>{{ item }}<small>準備中</small></button>
         <div class="admin-nav-footer"><RouterLink to="/">ブログに戻る</RouterLink><button @click="logout"><UiIcon name="logout"/>ログアウト</button></div>
       </nav>
@@ -42,7 +43,7 @@ onMounted(check)
 .admin-logo{display:flex;align-items:center;gap:10px;color:#0e1833;font-size:27px;font-weight:750;letter-spacing:-.6px;text-decoration:none}.admin-logo .ui-icon{color:#0861ff;fill:#0861ff;stroke:white;stroke-width:.8;width:38px;height:34px}
 .admin-label{font-size:12px;color:var(--ui-muted);margin:14px 10px 28px}.admin-navigation{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:0;border:0;background:none}
 .admin-navigation a,.admin-navigation button{display:flex;align-items:center;gap:10px;justify-content:space-between;text-decoration:none;border:0;border-radius:10px;padding:12px;color:var(--ui-text);font-size:14px;background:none;margin:0;text-align:left;min-height:44px;font-weight:600}
-.admin-navigation .dashboard-link{background:#eaf2ff;color:var(--ui-primary);justify-content:flex-start}.admin-navigation button:disabled{opacity:1;color:#8793a5;cursor:not-allowed}.admin-navigation small{font-size:10px;background:#f2f5f9;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.admin-navigation .dashboard-link{justify-content:flex-start}.admin-navigation .dashboard-link.router-link-exact-active,.admin-navigation .users-link.router-link-active{background:#eaf2ff;color:var(--ui-primary);justify-content:flex-start}.admin-navigation button:disabled{opacity:1;color:#8793a5;cursor:not-allowed}.admin-navigation small{font-size:10px;background:#f2f5f9;padding:2px 6px;border-radius:5px;white-space:nowrap}
 .admin-nav-footer{display:grid;gap:8px;border-top:1px solid var(--ui-border);margin-top:28px;padding-top:16px}.admin-nav-footer button{justify-content:flex-start}
 .admin-navigation a:hover,.admin-nav-footer button:hover{background:#edf4ff}.admin-shell :is(a,button):focus-visible{outline:3px solid #99c0ff;outline-offset:2px}
 .admin-content.ui-page{width:100%;max-width:1280px;margin:0 auto;padding:40px 32px 64px;min-width:0}.menu-toggle{display:none}.admin-access{max-width:800px}

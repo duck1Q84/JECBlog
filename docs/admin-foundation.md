@@ -1,5 +1,7 @@
 # Admin 第1段階：ロールと認可
 
+> 第3段階で enabled / auth_version を追加。現在の失効・移行・役割変更手順は [admin-users.md](admin-users.md) を優先する。以下は第1段階の履歴。
+
 対象：10.32.97.1\SOTSU / 25jn01_G08 / dbo.jecblog_users。
 この作業ではSQL Serverへの接続・DDL・ロール更新を実行していない。
 README / AGENTS の Web / 25jn0135 は旧情報。実行環境の接続変数は変更しない。

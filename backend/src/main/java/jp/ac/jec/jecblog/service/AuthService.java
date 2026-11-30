@@ -28,7 +28,7 @@ public class AuthService {
         var user = userRepository.findByEmail(request.email());
         boolean matches = passwordEncoder.matches(request.password(),
                 user.map(value -> value.getPasswordHash()).orElse(dummyHash));
-        if (user.isEmpty() || !matches) {
+        if (user.isEmpty() || !matches || !user.get().isEnabled()) {
             throw new InvalidCredentialsException();
         }
         return new LoginResponse(jwtService.issue(user.get()), "Bearer", LoginUserResponse.from(user.get()));

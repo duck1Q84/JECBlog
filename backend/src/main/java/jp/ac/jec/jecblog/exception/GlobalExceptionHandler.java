@@ -10,6 +10,15 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(AdminUserException.class)
+    public ResponseEntity<ApiError> adminUser(AdminUserException e) {
+        return ResponseEntity.status(e.getStatus()).body(ApiError.of(e.getCode(), "User management request rejected"));
+    }
+    @ExceptionHandler(org.springframework.dao.PessimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> lockConflict(Exception e) {
+        return ResponseEntity.status(409).body(ApiError.of("UPDATE_CONFLICT", "Retry the operation"));
+    }
+
     @ExceptionHandler(CommentNotFoundException.class)
     public ResponseEntity<ApiError> commentNotFound(CommentNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

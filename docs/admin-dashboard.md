@@ -1,5 +1,7 @@
 # 管理者ダッシュボード（第2段階）
 
+> 第3段階のユーザー管理・012移行については [admin-users.md](admin-users.md) を参照。Dashboard集計ルールは変更しない。実SQL Server上のDashboardは利用者が確認済み。以下のテスト記録は第2段階時点。
+
 ## ページ・認可
 
 - /admin は AdminLayout + AdminDashboardView。ADMINのマイページに入口を表示する。
@@ -20,7 +22,7 @@ Entityを返さず、直近リストもスカラー投影。passwordHash、email
 
 | フィールド | 定義 |
 | --- | --- |
-| totalUsers | 全登録ユーザー数。USERとADMINを含む。enabled列は存在しない |
+| totalUsers | 全登録ユーザー数。USERとADMINを含む。第3段階以降も有効/無効の両方を含む |
 | totalArticles | 現存記事数。公開と下書きを含む。記事は物理削除のため削除済みは含まれない |
 | publishedArticles | status=PUBLISHEDの件数 |
 | draftArticles | status=DRAFTの件数 |

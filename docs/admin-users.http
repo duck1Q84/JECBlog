@@ -1,0 +1,113 @@
+# Manual requests only. Review targetUserId before every mutation.
+# Set process credentials as described in admin-foundation.md. No fixed secrets.
+@baseUrl = http://localhost:8080
+@targetUserId = 3
+
+### Guest -> 401
+GET {{baseUrl}}/api/admin/users
+
+### Login existing ordinary user
+# @name ordinaryLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{JECBLOG_USER_EMAIL}}",
+  "password": "{{JECBLOG_USER_PASSWORD}}"
+}
+
+### USER -> 403
+GET {{baseUrl}}/api/admin/users
+Authorization: Bearer {{ordinaryLogin.response.body.$.accessToken}}
+
+### Login approved existing ADMIN
+# @name administratorLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{JECBLOG_ADMIN_EMAIL}}",
+  "password": "{{JECBLOG_ADMIN_PASSWORD}}"
+}
+
+### ADMIN list -> 200
+GET {{baseUrl}}/api/admin/users?page=0&size=10
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+
+### Search + filters; change q to a reviewed display name/email
+GET {{baseUrl}}/api/admin/users?q=test&role=USER&enabled=true&page=0&size=10
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+
+### Review selected user BEFORE mutations
+GET {{baseUrl}}/api/admin/users/{{targetUserId}}
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+
+### Self-demotion -> 409
+PATCH {{baseUrl}}/api/admin/users/{{administratorLogin.response.body.$.user.id}}/role
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"role":"USER"}
+
+### Self-disable -> 409
+PATCH {{baseUrl}}/api/admin/users/{{administratorLogin.response.body.$.user.id}}/status
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"enabled":false}
+
+### MANUAL APPROVAL: promote only selected TEST user
+PATCH {{baseUrl}}/api/admin/users/{{targetUserId}}/role
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"role":"ADMIN"}
+
+### Old target token -> 401 (if target was ordinaryLogin user)
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{ordinaryLogin.response.body.$.accessToken}}
+
+### MANUAL APPROVAL: demote selected TEST user
+PATCH {{baseUrl}}/api/admin/users/{{targetUserId}}/role
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"role":"USER"}
+
+### MANUAL APPROVAL: disable selected TEST user
+PATCH {{baseUrl}}/api/admin/users/{{targetUserId}}/status
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"enabled":false}
+
+### Disabled target login -> 401 (credentials must refer to selected test user)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{JECBLOG_USER_EMAIL}}",
+  "password": "{{JECBLOG_USER_PASSWORD}}"
+}
+
+### MANUAL APPROVAL: re-enable selected TEST user
+PATCH {{baseUrl}}/api/admin/users/{{targetUserId}}/status
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"enabled":true}
+
+### Old token STILL -> 401; then rerun ordinaryLogin for new token
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{ordinaryLogin.response.body.$.accessToken}}
+
+### Invalid fields -> 400
+PATCH {{baseUrl}}/api/admin/users/{{targetUserId}}/status
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"enabled":true,"email":"must-not-change@example.test"}
+
+### Invalid page -> 400
+GET {{baseUrl}}/api/admin/users?page=-1
+Authorization: Bearer {{administratorLogin.response.body.$.accessToken}}

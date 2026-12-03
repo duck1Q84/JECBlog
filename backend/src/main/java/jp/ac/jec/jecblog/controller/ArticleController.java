@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class ArticleController {
     private final ArticleService articleService;
+    private final jp.ac.jec.jecblog.service.ArticleRankingService rankingService;
 
     @GetMapping
     public List<ArticleResponse> list(@AuthenticationPrincipal Jwt jwt) {
@@ -37,6 +38,11 @@ public class ArticleController {
                     HttpStatus.BAD_REQUEST, "Filters require publicOnly=true");
         }
         return articleService.search(q, page, size, userId(jwt));
+    }
+
+    @GetMapping("/ranking")
+    public jp.ac.jec.jecblog.dto.ArticleRankingResponse ranking(@RequestParam(defaultValue = "week") String period) {
+        return rankingService.ranking(period);
     }
 
     @GetMapping("/{id}")

@@ -21,6 +21,7 @@ function logout() { auth.clear(); router.push('/') }
       <input v-model="keyword" type="search" maxlength="200" aria-label="記事タイトル・本文を検索" placeholder="記事タイトル・本文を検索...">
     </form>
     <nav class="header-links" aria-label="メインナビゲーション">
+      <RouterLink class="ranking-link" to="/ranking"><UiIcon name="chart"/>ランキング</RouterLink>
       <template v-if="auth.isAuthenticated">
         <RouterLink class="write-link" to="/articles/new"><UiIcon name="pencil"/>記事を書く</RouterLink>
         <RouterLink to="/mypage"><UiIcon name="user"/>マイページ</RouterLink>
@@ -49,6 +50,7 @@ function logout() { auth.clear(); router.push('/') }
 .header-links { display:flex; align-items:center; gap:14px; padding:0; border:0; background:transparent; margin-left:auto; }
 .header-links a,.header-links button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:42px; box-sizing:border-box; text-decoration:none; color:#101a34; white-space:nowrap; border:1px solid #c4d3eb; border-radius:8px; background:white; padding:8px 17px; margin:0; font-size:15px; font-weight:650; transition:background .15s,border-color .15s; }
 .header-links a:hover,.header-links button:hover { background:#f1f6ff; border-color:#7da9f9; }
+.header-links .ranking-link.router-link-active { background:#eaf2ff; border-color:#7da9f9; color:#0755db; }
 .header-links .write-link { background:#0861ff; border-color:#0861ff; color:white; box-shadow:0 2px 4px #0861ff18; }
 .header-links .write-link:hover { background:#004de0; border-color:#004de0; }
 .site-header a:focus-visible,.site-header button:focus-visible { outline:3px solid #93b9fa; outline-offset:3px; }

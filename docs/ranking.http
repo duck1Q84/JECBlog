@@ -1,0 +1,20 @@
+# Manual requests for the public article ranking. Read-only; no login needed.
+@baseUrl = http://localhost:8080
+
+### Default period (week) -> 200
+GET {{baseUrl}}/api/articles/ranking
+
+### Monthly -> 200, same order as the top of TOP "popular" (score > 0 only)
+GET {{baseUrl}}/api/articles/ranking?period=month
+
+### All time -> 200, since is null
+GET {{baseUrl}}/api/articles/ranking?period=all
+
+### Unknown period -> 400
+GET {{baseUrl}}/api/articles/ranking?period=year
+
+### Case-sensitive -> 400
+GET {{baseUrl}}/api/articles/ranking?period=WEEK
+
+### Compare with TOP popular (first page)
+GET {{baseUrl}}/api/articles/search?publicOnly=true&sort=popular&size=10

@@ -1,8 +1,26 @@
 # JECBlog プロジェクト進捗・コードレビュー報告
 
+## 最新追記：人気記事ランキング（2026年12月3日）
+
+この追記を過去記録より優先する。開始時 HEAD 5913cf0（Admin 第6段階、利用者が実SQL Serverで確認済み・push済み）。本段階は未コミット。
+AGENTS の開発順 12（Admin）は完了。本段階は 13（Ranking）。
+
+| 機能 | 状態 | 内容 |
+| --- | --- | --- |
+| ランキング API | 実装・H2検証済み | GET /api/articles/ranking?period=week\|month\|all（Guest可）。上位10件、スコア0除外、下書き・管理者削除記事除外 |
+| スコア式 | TOP人気順と共通化 | 閲覧×1＋いいね×3＋コメント×5、イベント時刻で期間判定。TOP人気順の既存テスト全件成功 |
+| ランキング画面 | 実装・模擬API検証済み | /ranking、週間/月間/全期間タブ（URL同期）、ヘッダーに全員向けリンク |
+| DB移行 | 不要 | 既存表の読み取りのみ |
+| 実SQL Server | 未検証 | 新版backend起動と ranking.http による手動確認が必要 |
+
+検証結果：backend 全189件成功（追加4件）、frontend build成功、単元18件成功（追加4件）、Edgeブラウザー11スイート成功（Ranking新規）。1440/1280/768/390pxで横溢れなし。
+詳細：[ranking.md](ranking.md)、[REST Client](ranking.http)。
+同時に README・AGENTS の旧DB表記（Web / 25jn0135）を SOTSU / 25jn01_G08 に更新し、README を現状（validate運用、実装済み機能、テスト手順）に合わせた。HANDOFF.md は削除（未追跡ファイル）。
+未実装：管理操作監査ログ、作者/カテゴリ別ランキング、Refresh Token、パスワード再設定、画像アップロード。
+
 ## 最新追記：Admin 第6段階・カテゴリ/タグ管理（2026年12月3日）
 
-この追記を過去記録より優先する。開始時Git clean、HEAD be694f2。本段階は未コミット。
+開始時Git clean、HEAD be694f2。5913cf0 としてコミット・push済み。利用者が実SQL Serverで admin-classifications.http と画面操作を確認済み（2026年12月3日）。
 第5段階（014移行・コメント管理）は利用者が実SQL Serverで確認済み。対象DBは SOTSU / 25jn01_G08 / dbo。
 
 | 機能 | 状態 | 内容 |
@@ -12,7 +30,7 @@
 | 重複・入力検証 | 自動検証済み | 名前はNFKC＋大文字小文字無視（既存タグ作成と同規則）、slug形式、409は項目別コード |
 | 同時実行 | H2並行テスト済み | タグ削除と記事保存が同じタグ行ロックを取得。ArticleServiceのタグ取得をロック付きに変更 |
 | DB移行 | 不要 | 既存列・制約のみ使用 |
-| 実SQL Server | 未検証 | 新版backendの起動と admin-classifications.http による手動確認が必要 |
+| 実SQL Server | 利用者確認済み | admin-classifications.http と画面操作 |
 
 検証結果：backend全185件成功（追加7件）、frontend build成功、単元14件成功（追加4件）。
 ローカル模擬APIによるEdgeブラウザー10スイート成功（Admin Categories/Tags 新規、Dashboardはメニュー変更に合わせ更新）。1440/1280/768/390pxで横溢れなし。

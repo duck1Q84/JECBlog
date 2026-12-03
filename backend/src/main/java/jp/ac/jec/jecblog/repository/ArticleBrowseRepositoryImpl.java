@@ -32,13 +32,7 @@ public class ArticleBrowseRepositoryImpl implements ArticleBrowseRepository {
                     .append(" where matched.id = a.id and t.slug = :tag").append(i).append(")");
             params.put("tag" + i, tags.get(i));
         }
-        String order = " order by " + ("popular".equals(sort)
-                ? "((select count(v) from ArticleView v where v.article.id = a.id"
-                  + " and v.createdAt >= :since and v.createdAt <= :asOf)"
-                  + " + 3L * (select count(l) from ArticleLike l where l.article.id = a.id"
-                  + " and l.createdAt >= :since and l.createdAt <= :asOf)"
-                  + " + 5L * (select count(c) from Comment c where c.article.id = a.id"
-                  + " and c.hidden = false and c.adminHiddenAt is null and c.createdAt >= :since and c.createdAt <= :asOf)) desc, " : "")
+        String order = " order by " + ("popular".equals(sort) ? score(true) + " desc, " : "")
                 + "a.createdAt desc, a.id desc";
         TypedQuery<Article> query = em.createQuery("select a from Article a join fetch a.author"
                 + " left join fetch a.category" + where + order, Article.class);
@@ -56,5 +50,43 @@ public class ArticleBrowseRepositoryImpl implements ArticleBrowseRepository {
                     .setParameter("ids", content.stream().map(Article::getId).toList()).getResultList();
         }
         return new PageImpl<>(content, page, count.getSingleResult());
+    }
+
+    @Override
+    public List<RankedArticle> rankPublished(java.time.LocalDateTime since, java.time.LocalDateTime asOf, int limit) {
+        boolean bounded = since != null;
+        TypedQuery<Object[]> query = em.createQuery("select a.id, " + views(bounded) + ", " + likes(bounded)
+                + ", " + comments(bounded) + " from Article a where a.adminDeletedAt is null and a.status = :status"
+                + " order by " + score(bounded) + " desc, a.createdAt desc, a.id desc", Object[].class)
+                .setParameter("status", ArticleStatus.PUBLISHED).setParameter("asOf", asOf);
+        if (bounded) query.setParameter("since", since);
+        List<Object[]> rows = query.setMaxResults(limit).getResultList();
+        if (rows.isEmpty()) return List.of();
+        Map<Long, Article> loaded = new HashMap<>();
+        em.createQuery("select distinct a from Article a join fetch a.author left join fetch a.category"
+                        + " left join fetch a.tags where a.id in :ids", Article.class)
+                .setParameter("ids", rows.stream().map(r -> (Long) r[0]).toList())
+                .getResultList().forEach(a -> loaded.put(a.getId(), a));
+        return rows.stream().map(r -> new RankedArticle(loaded.get((Long) r[0]),
+                ((Number) r[1]).longValue(), ((Number) r[2]).longValue(), ((Number) r[3]).longValue())).toList();
+    }
+
+    // Popularity = views + 3 x likes + 5 x visible comments, counted by event time up to asOf.
+    // The TOP "popular" sort and the ranking both use this single definition.
+    private static String score(boolean bounded) {
+        return "(" + views(bounded) + " + 3L * " + likes(bounded) + " + 5L * " + comments(bounded) + ")";
+    }
+
+    private static String views(boolean bounded) { return activity("ArticleView", "", bounded); }
+
+    private static String likes(boolean bounded) { return activity("ArticleLike", "", bounded); }
+
+    private static String comments(boolean bounded) {
+        return activity("Comment", " and x.hidden = false and x.adminHiddenAt is null", bounded);
+    }
+
+    private static String activity(String entity, String condition, boolean bounded) {
+        return "(select count(x) from " + entity + " x where x.article.id = a.id" + condition
+                + (bounded ? " and x.createdAt >= :since" : "") + " and x.createdAt <= :asOf)";
     }
 }

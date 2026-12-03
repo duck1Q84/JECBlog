@@ -6,6 +6,7 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    { path: '/ranking', name: 'ranking', component: () => import('../views/RankingView.vue') },
     { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue') },
     { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
     { path: '/admin', component: () => import('../layouts/AdminLayout.vue'), meta: { requiresAuth: true, adminLayout: true },

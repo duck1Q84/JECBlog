@@ -10,3 +10,4 @@ export const searchPublicArticles = (state) => {
 }
 
 export const createArticle = (data) => client.post('/articles', data).then(r => r.data)
+export const getArticleRanking = (period) => client.get('/articles/ranking', { params: { period } }).then(r => r.data)

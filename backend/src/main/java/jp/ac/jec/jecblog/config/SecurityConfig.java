@@ -44,6 +44,7 @@ public class SecurityConfig {
                         .requestMatchers(paths.matcher(HttpMethod.GET, "/api/articles"),
                                 paths.matcher(HttpMethod.GET, "/api/articles/{id}"),
                                 paths.matcher(HttpMethod.GET, "/api/articles/search"),
+                                paths.matcher(HttpMethod.GET, "/api/articles/ranking"),
                                 paths.matcher(HttpMethod.GET, "/api/articles/{articleId}/likes/count"),
                                 paths.matcher(HttpMethod.GET, "/api/articles/{articleId}/comments")).permitAll()
                         .requestMatchers(paths.matcher(HttpMethod.GET, "/api/categories"),

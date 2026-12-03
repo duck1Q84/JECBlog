@@ -33,12 +33,18 @@ public class TagService {
     }
 
     private java.util.Optional<jp.ac.jec.jecblog.entity.Tag> existing(String name) {
-        var databaseMatch = repository.findByName(name);
+        return findSameName(name, null);
+    }
+
+    /** A tag whose normalized name equals {@code name}, ignoring the tag with id {@code exceptId}. */
+    public java.util.Optional<jp.ac.jec.jecblog.entity.Tag> findSameName(String name, Long exceptId) {
+        var databaseMatch = repository.findByName(name).filter(t -> !t.getId().equals(exceptId));
         if (databaseMatch.isPresent()) return databaseMatch;
         long after = 0;
         while (true) {
             var batch = repository.findByIdGreaterThanOrderByIdAsc(after, org.springframework.data.domain.PageRequest.of(0, 200));
-            var match = batch.stream().filter(t -> TagNames.key(t.getName()).equals(TagNames.key(name))).findFirst();
+            var match = batch.stream().filter(t -> !t.getId().equals(exceptId)
+                    && TagNames.key(t.getName()).equals(TagNames.key(name))).findFirst();
             if (match.isPresent() || batch.size() < 200) return match;
             after = batch.get(batch.size() - 1).getId();
         }

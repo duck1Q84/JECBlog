@@ -36,6 +36,11 @@ public class Category {
         this.slug = slug == null ? null : slug.strip().toLowerCase(Locale.ROOT);
         this.description = description;
     }
+    public void update(String name, String slug, String description) {
+        this.name = name == null ? null : name.strip();
+        this.slug = slug == null ? null : slug.strip().toLowerCase(Locale.ROOT);
+        this.description = description;
+    }
     @PrePersist
     void onCreate() {
         createdAt = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);

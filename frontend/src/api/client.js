@@ -21,6 +21,8 @@ const messages = {
   LAST_ACTIVE_ADMIN: '最後の有効な管理者を変更することはできません。', UPDATE_CONFLICT: '他の操作と競合しました。再読み込みして確認してください。',
   ARTICLE_NOT_FOUND: '記事が見つかりません。', COMMENT_NOT_FOUND: 'コメントが見つからないか、削除されています。',
   CATEGORY_NOT_FOUND: '選択したカテゴリが見つかりません。', TAG_NOT_FOUND: '選択したタグが見つかりません。',
+  CATEGORY_NAME_EXISTS: 'このカテゴリ名は既に使われています。', CATEGORY_SLUG_EXISTS: 'この slug は既に使われています。',
+  TAG_NAME_EXISTS: 'このタグ名は既に使われています。', TAG_SLUG_EXISTS: 'この slug は既に使われています。',
   FORBIDDEN: 'この操作を行う権限がありません。', UNAUTHORIZED: 'ログインが必要です。もう一度ログインしてください。',
   INVALID_CREDENTIALS: 'メールアドレスまたはパスワードが正しくありません。',
   EMAIL_ALREADY_EXISTS: 'このメールアドレスは既に登録されています。',

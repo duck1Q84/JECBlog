@@ -1,6 +1,6 @@
 # Category + Tag
 
-分类、标签目前只提供读取 API，不开放新增、编辑或删除 API。
+本文件说明公开的读取 API。管理员的新增/编辑（分类、标签）和标签删除见 [admin-classifications.md](admin-classifications.md)。
 测试通过 Repository 创建数据；开发环境可手动运行本目录的 SQL 样例。
 
 ## 数据库变更
@@ -35,7 +35,7 @@ name 和 slug 分别具有数据库唯一约束；大小写比较遵循 SQL Serv
 
 读取允许 Guest，不返回关联文章或用户敏感字段。
 不存在的 ID 返回 404（CATEGORY_NOT_FOUND / TAG_NOT_FOUND），非数字 ID 返回 400。
-管理操作不开放：Guest 写请求返回 401，登录用户写请求返回 403。
+公开路径 /api/categories、/api/tags 不开放写操作（POST /api/tags 的用户标签创建除外）：Guest 写请求返回 401，登录用户写请求返回 403。管理操作使用 /api/admin/categories、/api/admin/tags。
 
 POST /api/articles 与 PUT /api/articles/{id} 支持：
 

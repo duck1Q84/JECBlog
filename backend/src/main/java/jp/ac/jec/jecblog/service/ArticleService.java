@@ -30,7 +30,7 @@ public class ArticleService {
                 .orElseThrow(() -> new jp.ac.jec.jecblog.exception.ClassificationNotFoundException(
                         "CATEGORY_NOT_FOUND", "Category not found"));
         var ids = new java.util.LinkedHashSet<>(request.tagIds());
-        var found = tags.findAllById(ids);
+        var found = ids.isEmpty() ? List.<jp.ac.jec.jecblog.entity.Tag>of() : tags.lockAllByIds(ids);
         if (found.size() != ids.size()) {
             throw new jp.ac.jec.jecblog.exception.ClassificationNotFoundException("TAG_NOT_FOUND", "Tag not found");
         }

@@ -32,6 +32,10 @@ public class Tag {
         this.name = name == null ? null : name.strip();
         this.slug = slug == null ? null : slug.strip().toLowerCase(Locale.ROOT);
     }
+    public void rename(String name, String slug) {
+        this.name = name == null ? null : name.strip();
+        this.slug = slug == null ? null : slug.strip().toLowerCase(Locale.ROOT);
+    }
     @PrePersist
     void onCreate() {
         createdAt = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);

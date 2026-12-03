@@ -1,0 +1,87 @@
+# Manual requests for admin category/tag management.
+# Create, change and delete TEST categories/tags only. Never delete real tags here.
+@baseUrl = http://localhost:8080
+
+### Guest -> 401
+GET {{baseUrl}}/api/admin/categories
+
+### Existing USER login
+# @name classUserLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{JECBLOG_USER_EMAIL}}",
+  "password": "{{JECBLOG_USER_PASSWORD}}"
+}
+
+### USER -> 403
+GET {{baseUrl}}/api/admin/tags
+Authorization: Bearer {{classUserLogin.response.body.$.accessToken}}
+
+### ADMIN login
+# @name classAdminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{JECBLOG_ADMIN_EMAIL}}",
+  "password": "{{JECBLOG_ADMIN_PASSWORD}}"
+}
+
+### Category list / search
+GET {{baseUrl}}/api/admin/categories?q=&page=0&size=20
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+
+### Create TEST category -> 201
+# @name testCategory
+POST {{baseUrl}}/api/admin/categories
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"name":"管理テストカテゴリ","slug":"admin-test-category","description":"手動確認用"}
+
+### Same slug -> 409 CATEGORY_SLUG_EXISTS
+POST {{baseUrl}}/api/admin/categories
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"name":"別の名前","slug":"admin-test-category"}
+
+### Rename and change slug -> 200 (TOP: /?category=admin-test-category-2)
+PUT {{baseUrl}}/api/admin/categories/{{testCategory.response.body.$.id}}
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"name":"管理テストカテゴリ2","slug":"admin-test-category-2","description":"変更済み"}
+
+### Categories have no delete -> 405
+DELETE {{baseUrl}}/api/admin/categories/{{testCategory.response.body.$.id}}
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+
+### Create TEST tag -> 201
+# @name testTag
+POST {{baseUrl}}/api/admin/tags
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"name":"管理テストタグ","slug":"admin-test-tag"}
+
+### Same name -> 409 TAG_NAME_EXISTS (full-width or case variants are also rejected)
+POST {{baseUrl}}/api/admin/tags
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"name":"管理テストタグ","slug":"admin-test-tag-dup"}
+
+### Put the TEST tag on a TEST article in the editor, then check articleCount
+GET {{baseUrl}}/api/admin/tags/{{testTag.response.body.$.id}}
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+
+### Delete TEST tag -> 204 (article stays, tag link removed)
+DELETE {{baseUrl}}/api/admin/tags/{{testTag.response.body.$.id}}
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+
+### Deleted -> 404 TAG_NOT_FOUND
+GET {{baseUrl}}/api/admin/tags/{{testTag.response.body.$.id}}
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}

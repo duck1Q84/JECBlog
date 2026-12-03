@@ -30,6 +30,12 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of("COMMENT_NOT_FOUND", "Comment not found"));
     }
 
+    @ExceptionHandler(ClassificationConflictException.class)
+    public ResponseEntity<ApiError> classificationConflict(ClassificationConflictException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of(exception.getCode(), "Name or slug is already in use"));
+    }
+
     @ExceptionHandler(ClassificationNotFoundException.class)
     public ResponseEntity<ApiError> classificationNotFound(ClassificationNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

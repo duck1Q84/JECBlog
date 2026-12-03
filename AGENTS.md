@@ -35,7 +35,7 @@ The application uses a frontend-backend separated architecture.
 
 ### Database
 
-- Microsoft SQL Server (Server: `10.32.97.1\Web`; Database: `25jn0135`; SQL Server Authentication). Use DB_URL, DB_USERNAME and DB_PASSWORD environment variables; never commit real credentials.
+- Microsoft SQL Server (Server: `10.32.97.1\SOTSU`; Database: `25jn01_G08`; Schema: `dbo`; SQL Server Authentication). Use DB_URL, DB_USERNAME and DB_PASSWORD environment variables; never commit real credentials.
 
 ---
 

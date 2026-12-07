@@ -81,5 +81,35 @@ class AdminArticleIntegrationTests {
   mvc.perform(patch("/api/admin/articles/"+published.getId()+"/status").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PUBLISHED\"}")).andExpect(status().isConflict());
   mvc.perform(delete("/api/admin/articles/"+published.getId()).header("Authorization","Bearer "+token)).andExpect(status().isConflict());
  }
+ @Test void deletedListShowsOnlyAdminDeletedArticlesForReview()throws Exception{
+  var c=categories.saveAndFlush(new Category("Backend","backend","test"));
+  var older=articles.saveAndFlush(new Article("Older removed","Body",ArticleStatus.PUBLISHED,author));older.classify(c,java.util.Set.of());articles.flush();
+  service.delete(older.getId());service.delete(draft.getId());
+  // Deterministic deletion times: the draft was deleted after the other article.
+  em.createNativeQuery("update dbo.jecblog_articles set admin_deleted_at = ? where id = ?").setParameter(1,java.time.LocalDateTime.of(2026,12,1,0,0)).setParameter(2,older.getId()).executeUpdate();
+  em.createNativeQuery("update dbo.jecblog_articles set admin_deleted_at = ? where id = ?").setParameter(1,java.time.LocalDateTime.of(2026,12,2,0,0)).setParameter(2,draft.getId()).executeUpdate();
+  em.clear();
+  // The normal list is unchanged: deleted articles stay out of it.
+  assertThat(service.list(null,null,null,"newest",0,10).content()).extracting(a->a.id()).containsExactly(published.getId());
+  var deleted=service.list(null,null,null,true,"newest",0,10);
+  assertThat(deleted.content()).extracting(a->a.id()).containsExactly(older.getId(),draft.getId());
+  assertThat(deleted.content()).allSatisfy(a->{assertThat(a.adminDeletedAt()).isNotNull();assertThat(a.content()).isNull();});
+  assertThat(service.list(null,null,null,true,"deleted",0,10).content()).extracting(a->a.id()).containsExactly(draft.getId(),older.getId());
+  assertThat(service.list(null,null,null,true,"deleted",0,10).content().get(1).adminDeletedAt()).isEqualTo(java.time.LocalDateTime.of(2026,12,1,0,0));
+  // Same filters as the normal list; status is the status the article had when it was deleted.
+  assertThat(service.list("Older",null,null,true,"newest",0,10).content()).extracting(a->a.id()).containsExactly(older.getId());
+  assertThat(service.list(null,null,c.getId(),true,"newest",0,10).content()).extracting(a->a.id()).containsExactly(older.getId());
+  assertThat(service.list(null,ArticleStatus.DRAFT,null,true,"newest",0,10).content()).extracting(a->a.id()).containsExactly(draft.getId());
+  assertThat(service.list(null,null,null,true,"newest",1,1).content()).extracting(a->a.id()).containsExactly(draft.getId());
+  mvc.perform(get("/api/admin/articles?deleted=true&sort=deleted").header("Authorization","Bearer "+token)).andExpect(status().isOk())
+   .andExpect(jsonPath("$.totalElements").value(2)).andExpect(jsonPath("$.content[0].id").value(draft.getId()))
+   .andExpect(jsonPath("$.content[0].adminDeletedAt").isNotEmpty()).andExpect(jsonPath("$.content[0].status").value("DRAFT"))
+   .andExpect(jsonPath("$.content[0].author.email").doesNotExist());
+  mvc.perform(get("/api/admin/articles?deleted=true")).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/admin/articles?deleted=true").header("Authorization","Bearer "+userToken)).andExpect(status().isForbidden());
+  for(String q:java.util.List.of("sort=deleted","deleted=maybe","deleted=true&sort=bad"))mvc.perform(get("/api/admin/articles?"+q).header("Authorization","Bearer "+token)).andExpect(status().isBadRequest());
+  // Still read-only: no restore, no status change.
+  mvc.perform(patch("/api/admin/articles/"+draft.getId()+"/status").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PUBLISHED\"}")).andExpect(status().isConflict());
+ }
  @Test void disabledAdminRejected()throws Exception{admin.changeEnabled(false);users.flush();mvc.perform(delete("/api/admin/articles/"+draft.getId()).header("Authorization","Bearer "+token)).andExpect(status().isUnauthorized());assertThat(draft.getAdminDeletedAt()).isNull();}
 }

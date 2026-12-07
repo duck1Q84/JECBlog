@@ -27,7 +27,7 @@ const server = createServer(async (req, res) => {
       if(apiStatus!==200)return res.end(JSON.stringify({code:apiStatus===403?'FORBIDDEN':apiStatus===404?'ARTICLE_NOT_FOUND':'INTERNAL_ERROR'}))
       if(url.pathname==='/api/admin/articles'){
         queries.push(Object.fromEntries(url.searchParams));const q=url.searchParams.get('q')||'',st=url.searchParams.get('status'),cat=url.searchParams.get('categoryId'),sort=url.searchParams.get('sort');
-        let list=articles.filter(a=>!a.adminDeletedAt&&(a.title.includes(q)||a.author.displayName.includes(q))&&(!st||a.status===st)&&(!cat||String(a.category.id)===cat));if(sort==='oldest')list.reverse();const page=Number(url.searchParams.get('page')||0)
+        const del=url.searchParams.get('deleted')==='true';let list=articles.filter(a=>(del?!!a.adminDeletedAt:!a.adminDeletedAt)&&(a.title.includes(q)||a.author.displayName.includes(q))&&(!st||a.status===st)&&(!cat||String(a.category.id)===cat));if(sort==='oldest')list.reverse();if(sort==='deleted'){if(!del){res.statusCode=400;return res.end('{}')}list.sort((x,y)=>y.adminDeletedAt.localeCompare(x.adminDeletedAt))};const page=Number(url.searchParams.get('page')||0)
         return res.end(JSON.stringify({content:list.slice(page*10,page*10+10),totalElements:list.length,totalPages:Math.ceil(list.length/10),number:page,size:10}))
       }
       const a=articles.find(a=>a.id===Number(url.pathname.split('/')[4]));if(!a){res.statusCode=404;return res.end(JSON.stringify({code:'ARTICLE_NOT_FOUND'}))}
@@ -112,8 +112,31 @@ try {
   for(const width of [1440,1280,768,390]){await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));await screenshot('detail-'+width)}
   await click("document.querySelector('section.user-actions .admin-danger')");await until(()=>evaluate("document.querySelector('dialog').open"),'delete confirmation');assert.ok(await evaluate("document.querySelector('dialog').innerText.includes('元に戻すことはできません')"));pauseApi=true;await click("document.querySelector('dialog button:last-child')");assert.ok(await evaluate("document.querySelector('dialog button:last-child').disabled"));await until(()=>evaluate("document.body.innerText.includes('再公開・再削除はできません')"),'deleted');pauseApi=false;assert.equal(publicCalls,0)
   for(const code of [403,404,500]){apiStatus=code;await navigate('/admin/articles/1');await until(()=>evaluate("!!document.querySelector('[role=alert]')"),'error '+code)}
-  apiStatus=200;await navigate('/admin/articles');await listReady();assert.equal(queries.at(-1).page,'0');assert.equal(errors.length,0,JSON.stringify(errors))
-  console.log('PASS: admin article permissions, server filters/page, loading/empty/errors, safe Markdown, no public detail API, status/delete confirmations, preservation on failure, 1440/1280/768/390. Mock APIs only.')
+  apiStatus=200;await navigate('/admin/articles');await listReady();assert.equal(queries.at(-1).page,'0')
+  // 削除済み: the deleted article is gone from the normal list and listed only under the deleted filter.
+  assert.ok(await evaluate("document.body.innerText.includes('11 件の記事')"))
+  assert.ok(!(await evaluate("[...document.querySelectorAll('.admin-user-list h2')].some(h=>h.textContent==='記事1')")))
+  assert.ok(await evaluate("document.querySelector('.admin-users > .muted').innerText.includes('「削除済み」を選ぶと確認できます')"))
+  assert.ok(!(await evaluate("!!document.querySelector('[name=sort] option[value=deleted]')")),'no deletion sort on the normal list')
+  await evaluate("document.querySelector('[name=status]').value='DELETED';document.querySelector('[name=status]').dispatchEvent(new Event('change',{bubbles:true}))")
+  await until(()=>evaluate("!!document.querySelector('[name=sort] option[value=deleted]')"),'deletion sort option')
+  await evaluate("document.querySelector('[name=sort]').value='deleted';document.querySelector('[name=sort]').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('.admin-filter').requestSubmit()")
+  await until(()=>evaluate("location.search.includes('status=DELETED') && document.body.innerText.includes('1 件の削除済み記事')"),'deleted list')
+  assert.equal(queries.at(-1).deleted,'true');assert.equal(queries.at(-1).status,undefined);assert.equal(queries.at(-1).sort,'deleted')
+  const deletedItem=await evaluate("document.querySelector('.admin-user-list li').innerText")
+  for(const part of ['記事1','管理者による削除済み','削除前：公開中','削除：2026/11/30 10:00:00 JST'])assert.ok(deletedItem.includes(part),part)
+  assert.equal(await evaluate("document.querySelector('.admin-user-list li a').getAttribute('href')"),'/admin/articles/1')
+  for(const width of [1440,1280,768,390]){await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'),'deleted overflow '+width);await screenshot('deleted-'+width)}
+  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false})
+  await evaluate("history.back()");await until(()=>evaluate("!location.search.includes('DELETED') && document.body.innerText.includes('11 件の記事')"),'back to normal list')
+  // Leaving the deleted filter drops the deletion sort instead of sending an invalid request.
+  await navigate('/admin/articles?status=DELETED&sort=deleted');await listReady()
+  await evaluate("document.querySelector('[name=status]').value='PUBLISHED';document.querySelector('[name=status]').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('.admin-filter').requestSubmit()")
+  await until(()=>evaluate("location.search.includes('status=PUBLISHED')"),'leave deleted');await listReady()
+  assert.equal(queries.at(-1).sort,'newest');assert.equal(queries.at(-1).deleted,undefined)
+  await navigate('/admin/articles/1');await detailReady();assert.ok(await evaluate("document.body.innerText.includes('再公開・再削除はできません')"))
+  assert.equal(errors.length,0,JSON.stringify(errors))
+  console.log('PASS: admin article permissions, server filters/page, loading/empty/errors, safe Markdown, no public detail API, status/delete confirmations, 削除済み filter/deletion sort, preservation on failure, 1440/1280/768/390. Mock APIs only.')
 
 } finally {
   if (ws?.readyState === 1) { ws.send(JSON.stringify({ id: ++sequence, method: 'Browser.close' })); ws.close() }

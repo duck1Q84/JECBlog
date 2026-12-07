@@ -5,14 +5,14 @@
 
 ## ページとAPI
 
-/admin/articles は全投稿者の未削除記事を表示する。/admin/articles/:id は管理専用詳細。
+/admin/articles は全投稿者の未削除記事を表示する。公開状態で「削除済み」を選ぶと管理者削除済み記事だけを表示する（閲覧のみ。2026-12-07 追加）。/admin/articles/:id は管理専用詳細。
 AdminLayout、認証、青白のCard、日付のJST表示、確認dialogを再利用する。
 一般記事詳細APIを呼ばないため、管理画面閲覧でArticleViewを記録しない。
 本文は既存のMarkdownContent（HTML無効・DOMPurify・コードハイライト）、画像は既存ArticleThumbnailを利用する。
 
 | API | 入力・結果 |
 | --- | --- |
-| GET /api/admin/articles | q(タイトル/投稿者表示名、最大200文字)、status(DRAFT/PUBLISHED)、categoryId(正のID)、sort(newest/oldest/updated)、page(0以上)、size(1〜100、既定10) |
+| GET /api/admin/articles | q(タイトル/投稿者表示名、最大200文字)、status(DRAFT/PUBLISHED)、categoryId(正のID)、deleted(true/false、既定false)、sort(newest/oldest/updated、deleted=true のときのみ deleted も可)、page(0以上)、size(1〜100、既定10) |
 | GET /api/admin/articles/{id} | 管理DTO。削除済みもIDを指定した管理詳細でのみ確認可能 |
 | PATCH /api/admin/articles/{id}/status | {"status":"DRAFT"} または {"status":"PUBLISHED"}。更新後管理DTO |
 | DELETE /api/admin/articles/{id} | 管理者ソフト削除。204。物理DELETEではない |
@@ -22,6 +22,9 @@ AdminLayout、認証、青白のCard、日付のJST表示、確認dialogを再�
 一覧ではcontent=null、tags=[]。本文とタグは詳細で取得する。email/passwordHash/JWTは返さない。
 カテゴリなしはnull。検索は空白をstrip、LIKE特殊文字をescape。大文字小文字はDBのcollationに従う。
 条件はAND。newestはcreatedAt DESC,id DESC、oldestは昇順、updatedはupdatedAt DESC,id DESC。
+deleted=true は admin_deleted_at が入った記事だけを返す（false は従来どおり除外）。q・categoryId・status も同じく効き、status は削除時点の公開状態。
+sort=deleted は adminDeletedAt DESC,id DESC（削除が新しい順）で、deleted=true 以外では400。画面では「削除済み」選択時だけ「削除日時順」を表示する。
+削除済み一覧は閲覧専用：各項目に削除日時と「削除前：公開中/下書き」を表示し、詳細へのリンクのみ。復元・再公開・再削除はできない（既存どおり409）。
 DBページング・COUNT・to-one EntityGraphを使用し、ページング中のタグcollection fetchやN+1取得を避ける。
 不存在categoryIdのフィルタは空結果。失敗時は0件と偽装せずエラーを表示する。
 
@@ -93,7 +96,7 @@ FROM sys.foreign_keys WHERE referenced_object_id=OBJECT_ID(N'dbo.jecblog_article
 [admin-articles.http](admin-articles.http)は既存の承認済みテスト記事だけを操作する。targetArticleIdは空で、手動指定必須。
 
 1. Guest401、USER403、ADMIN200。ADMINから他人のDRAFTを確認し、Viewsが増えないことを確認。
-2. タイトル/投稿者検索、status/categoryの組合せ、最新/最古/更新順、ページ/件数を確認。
+2. タイトル/投稿者検索、status/categoryの組合せ、最新/最古/更新順、ページ/件数を確認。公開状態「削除済み」で削除済み記事だけが表示され、削除日時順・削除日時・削除前の状態が正しいことを確認。
 3. 公開→下書き→公開を確認。作者/本文が不変、Guest可視性とDashboard件数が同期することを確認。
 4. 危険操作確認をキャンセルして無変更、その後レビューしたテスト記事だけを管理削除する。
 5. 通常詳細/検索/Like/Commentで取得不可、DashboardとAdmin一覧から除外、関連行は保持されることを確認。
@@ -102,4 +105,4 @@ FROM sys.foreign_keys WHERE referenced_object_id=OBJECT_ID(N'dbo.jecblog_article
 
 H2テストと模擬APIブラウザーテストは実SQL Serverの検証を代替しない。
 実機のDDL・FK・ロック・LIKE照合・件数・画面は手動確認待ち。テスト結果はPROJECT_STATUS.md参照。
-未実装：削除復元、管理操作の監査一覧、コメント/カテゴリ/タグ管理。commit/pushなし。
+未実装：削除復元、削除実行者の記録（管理操作の監査一覧）。コメント・カテゴリ/タグ管理はその後の段階で実装済み。

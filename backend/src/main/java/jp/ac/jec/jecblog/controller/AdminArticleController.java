@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.*;
 public class AdminArticleController {
  private final AdminArticleService service;
  @GetMapping public AdminArticlePage list(@RequestParam(required=false) String q,@RequestParam(required=false) ArticleStatus status,
-  @RequestParam(required=false) Long categoryId,@RequestParam(defaultValue="newest") String sort,
-  @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size){return service.list(q,status,categoryId,sort,page,size);}
+  @RequestParam(required=false) Long categoryId,@RequestParam(defaultValue="false") boolean deleted,@RequestParam(defaultValue="newest") String sort,
+  @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size){return service.list(q,status,categoryId,deleted,sort,page,size);}
  @GetMapping("/{id}") public AdminArticleResponse detail(@PathVariable long id){return service.detail(id);}
  @PatchMapping("/{id}/status") public AdminArticleResponse status(@PathVariable long id,@Valid @RequestBody AdminArticleStatusRequest request){return service.status(id,request.status());}
  @DeleteMapping("/{id}") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)

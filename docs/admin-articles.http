@@ -31,6 +31,14 @@ Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
 GET {{baseUrl}}/api/admin/articles?q=Java&status=PUBLISHED&sort=oldest&page=0&size=10
 Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
 
+### Admin-deleted articles only (read-only review), newest deletion first
+GET {{baseUrl}}/api/admin/articles?deleted=true&sort=deleted&page=0&size=10
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+
+### Deletion-time sort without deleted=true -> 400
+GET {{baseUrl}}/api/admin/articles?sort=deleted
+Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}
+
 ### Review target; does not record a view
 GET {{baseUrl}}/api/admin/articles/{{targetArticleId}}
 Authorization: Bearer {{articleAdminLogin.response.body.$.accessToken}}

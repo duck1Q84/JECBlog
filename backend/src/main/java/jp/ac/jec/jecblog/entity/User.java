@@ -55,6 +55,8 @@ public class User {
     private long authVersion = 0;
 
     public void changeRole(Role role) { if (this.role != role) { this.role = role; authVersion++; } }
+    /** Invalidates every JWT issued before the change. */
+    public void changePassword(String passwordHash) { this.passwordHash = passwordHash; authVersion++; }
     public void changeEnabled(boolean enabled) { if (this.enabled != enabled) { this.enabled = enabled; authVersion++; } }
 
     @Column(name = "created_at", nullable = false, updatable = false)

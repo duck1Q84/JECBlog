@@ -9,6 +9,8 @@ const router = createRouter({
     { path: '/ranking', name: 'ranking', component: () => import('../views/RankingView.vue') },
     { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue') },
     { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
+    { path: '/password/forgot', name: 'password-forgot', component: () => import('../views/ForgotPasswordView.vue') },
+    { path: '/password/reset', name: 'password-reset', component: () => import('../views/ResetPasswordView.vue') },
     { path: '/admin', component: () => import('../layouts/AdminLayout.vue'), meta: { requiresAuth: true, adminLayout: true },
       children: [{ path: 'comments', name: 'admin-comments', component: () => import('../views/AdminCommentsView.vue') },
         { path: 'comments/:id', name: 'admin-comment-detail', component: () => import('../views/AdminCommentDetailView.vue') },{ path: '', name: 'admin-dashboard', component: () => import('../views/AdminDashboardView.vue') },

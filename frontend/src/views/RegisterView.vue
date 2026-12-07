@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { register } from '../api/auth'
 import { errorMessage } from '../api/client'
+import { passwordError } from '../passwordRules'
 const router = useRouter(), route = useRoute()
 const form = reactive({ displayName: '', email: '', password: '', confirmation: '' })
 const busy = ref(false), showPassword = ref(false), error = ref('')
@@ -21,12 +22,8 @@ async function submit(event) {
   if (!email || email.length > 254 || !emailInput.validity.valid) {
     error.value = '有効なメールアドレスを入力してください（254文字以内）。'; return
   }
-  if (!form.password.trim() || form.password.length < 8 || form.password.length > 72 || new TextEncoder().encode(form.password).length > 72) {
-    error.value = 'パスワードは8〜72文字、UTF-8で72バイト以内にしてください。'; return
-  }
-  if (form.password !== form.confirmation) {
-    error.value = 'パスワードと確認用パスワードが一致しません。'; return
-  }
+  error.value = passwordError(form.password, form.confirmation)
+  if (error.value) return
   busy.value = true
   try {
     await register({ displayName, email, password: form.password })

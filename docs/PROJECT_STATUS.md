@@ -1,8 +1,22 @@
 # JECBlog プロジェクト進捗・コードレビュー報告
 
-## 最新追記：画像アップロード（プロフィール画像・記事サムネイル）（2026年12月7日）
+## 最新追記：パスワード再設定（メールのリンク）（2026年12月7日）
 
-この追記を過去記録より優先する。開始時 HEAD d39a68a（レスポンシブ・日付、push済み）。本段階は未コミット。
+この追記を過去記録より優先する。開始時 HEAD c499ee6（画像アップロード、push済み）。本段階は未コミット。
+
+| 機能 | 状態 | 内容 |
+| --- | --- | --- |
+| 再設定 API | 実装・H2検証済み | request（常に202）/ verify / confirm。リンクは30分・1回のみ、DB はハッシュのみ、1時間3通、設定後は全 JWT 無効化 |
+| メール | 実装・模擬SMTP検証済み | spring-boot-starter-mail。MAIL_HOST 未設定時はリンクを backend ログに出力（ローカル用）。実 SMTP での送信は未確認 |
+| 画面 | 実装・模擬API検証済み | /password/forgot、/password/reset、ログイン画面に導線と完了表示 |
+| DB移行 | **要手動実行** | [016_add_password_reset_tokens.sql](sql/016_add_password_reset_tokens.sql)（015 も未実行なら先に実行） |
+
+検証結果：backend 全213件成功（追加12件）、frontend build成功、単元26件成功（追加1件）、Edgeブラウザー12スイート成功（追加1件）。
+詳細：[password-reset.md](password-reset.md)、[REST Client](password-reset.http)。
+
+## 記録：画像アップロード（プロフィール画像・記事サムネイル）（2026年12月7日）
+
+開始時 HEAD d39a68a。c499ee6 でコミット・push済み。
 
 | 機能 | 状態 | 内容 |
 | --- | --- | --- |
@@ -13,7 +27,7 @@
 | DB移行 | **要手動実行** | [015_add_images.sql](sql/015_add_images.sql)。未実行のまま新 backend を起動すると validate で失敗する |
 
 検証結果：backend 全201件成功（追加6件）、frontend build成功、単元25件成功（追加1件）、Edgeブラウザー11スイート成功。
-詳細：[images.md](images.md)、[REST Client](images.http)。未実装：パスワード再設定（次の段階）。
+詳細：[images.md](images.md)、[REST Client](images.http)。
 
 ## 記録：レスポンシブ調整・日付表示の統一（2026年12月7日）
 

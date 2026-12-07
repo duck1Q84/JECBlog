@@ -53,6 +53,7 @@ main.ui-page.ui-auth{max-width:520px;margin:48px auto;padding:32px;background:wh
 .ui-auth label{margin:20px 0}.ui-auth .help{margin-top:-8px;line-height:1.7}
 .ui-auth form>button,.ui-auth .register-submit{width:100%;margin-top:12px;background:var(--ui-primary);color:white;border-color:var(--ui-primary);min-height:46px}
 .ui-auth form>button:hover:not(:disabled),.ui-auth .register-submit:hover:not(:disabled){background:var(--ui-primary-hover);color:white}
+.ui-auth .forgot-link{text-align:right;margin:12px 0 0;font-size:14px}.ui-auth .reset-sent{color:var(--ui-text);background:#eef6ff;border:1px solid #bcd6ff;border-radius:12px;padding:14px 16px;line-height:1.8}
 .ui-auth .visibility{font-size:12px;min-height:36px;background:var(--ui-bg)}
 .ui-auth .login-link,.ui-auth>p:last-child{text-align:center;border-top:1px solid var(--ui-border);padding-top:20px;margin-top:24px}
 /* MyPage and profile */

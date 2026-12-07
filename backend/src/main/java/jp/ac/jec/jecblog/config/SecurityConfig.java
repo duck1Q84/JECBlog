@@ -40,7 +40,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(paths.matcher("/api/admin"), paths.matcher("/api/admin/**")).hasRole("ADMIN")
                         .requestMatchers(paths.matcher(HttpMethod.POST, "/api/auth/register"),
-                                paths.matcher(HttpMethod.POST, "/api/auth/login")).permitAll()
+                                paths.matcher(HttpMethod.POST, "/api/auth/login"),
+                                paths.matcher(HttpMethod.POST, "/api/auth/password-reset/request"),
+                                paths.matcher(HttpMethod.POST, "/api/auth/password-reset/verify"),
+                                paths.matcher(HttpMethod.POST, "/api/auth/password-reset/confirm")).permitAll()
                         .requestMatchers(paths.matcher(HttpMethod.GET, "/api/articles"),
                                 paths.matcher(HttpMethod.GET, "/api/articles/{id}"),
                                 paths.matcher(HttpMethod.GET, "/api/articles/search"),

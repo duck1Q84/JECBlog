@@ -1,10 +1,11 @@
 import axios from 'axios'
 
 // One shared instance. Authentication handlers are installed after Pinia and router exist.
+// /auth/* (login, register, password reset) never sends a token: a stale one must not block them.
 const client = axios.create({ baseURL: '/api', timeout: 10000 })
 export function configureAuthentication(auth, onUnauthorized) {
   client.interceptors.request.use(config => {
-    if (auth.token && config.url !== '/auth/login') config.headers.Authorization = 'Bearer ' + auth.token
+    if (auth.token && !config.url?.startsWith('/auth/')) config.headers.Authorization = 'Bearer ' + auth.token
     return config
   })
   client.interceptors.response.use(response => response, error => {
@@ -29,6 +30,7 @@ const messages = {
   IMAGE_TYPE_UNSUPPORTED: 'JPEG・PNG・GIF・WebP形式の画像を選択してください。',
   IMAGE_QUOTA_EXCEEDED: '画像のアップロードは24時間で30枚までです。時間をおいて再試行してください。',
   IMAGE_NOT_FOUND: '画像が見つかりません。',
+  RESET_TOKEN_INVALID: 'このリンクは無効か、有効期限が切れています。もう一度再設定メールを送信してください。',
   FORBIDDEN: 'この操作を行う権限がありません。', UNAUTHORIZED: 'ログインが必要です。もう一度ログインしてください。',
   INVALID_CREDENTIALS: 'メールアドレスまたはパスワードが正しくありません。',
   EMAIL_ALREADY_EXISTS: 'このメールアドレスは既に登録されています。',

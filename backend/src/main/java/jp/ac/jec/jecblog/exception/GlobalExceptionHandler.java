@@ -41,6 +41,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiError.of(exception.getCode(), exception.getMessage()));
     }
+    @ExceptionHandler(PasswordResetException.class)
+    public ResponseEntity<ApiError> passwordReset(PasswordResetException exception) {
+        return ResponseEntity.badRequest().body(ApiError.of("RESET_TOKEN_INVALID", exception.getMessage()));
+    }
+
     @ExceptionHandler(ImageException.class)
     public ResponseEntity<ApiError> image(ImageException exception) {
         return ResponseEntity.status(exception.getStatus()).body(ApiError.of(exception.getCode(), exception.getMessage()));

@@ -13,11 +13,12 @@
 | 人気记事ランキング（週間・月間・全期間 上位10件） | [Ranking](docs/ranking.md) |
 | Profile / MyPage | [Profile / MyPage](docs/profile-mypage.md) |
 | 图片上传（头像、文章封面；存数据库） | [画像アップロード](docs/images.md) |
+| 忘记密码：邮件链接重置（30 分钟、一次有效） | [パスワード再設定](docs/password-reset.md) |
 | 点赞、评论与回复 | [点赞](docs/likes.md)、[评论](docs/comments.md)、[互动 UI](docs/article-interactions.md) |
 | 管理后台：Dashboard、用户、文章、评论、分类/标签管理 | [基础](docs/admin-foundation.md)、[Dashboard](docs/admin-dashboard.md)、[用户](docs/admin-users.md)、[文章](docs/admin-articles.md)、[评论](docs/admin-comments.md)、[分类/标签](docs/admin-classifications.md) |
 
 各阶段的进度与验证记录见 [PROJECT_STATUS.md](docs/PROJECT_STATUS.md)（最新追记优先，旧记录仅作历史）。
-未实现：管理操作审计日志、Refresh Token、邮箱验证、密码重置、图片上传。
+未实现：管理操作审计日志、Refresh Token、注册时的邮箱验证。
 
 ## 技术栈与目录
 
@@ -56,6 +57,19 @@ if (-not $env:JWT_SECRET) {
 ```
 
 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD`、`JWT_SECRET` 均为必填环境变量，不写入仓库。JWT_SECRET 必须为至少 32 个随机字节的 Base64 编码，缺失或过短会启动失败。JWT 默认有效期 3600 秒，可用 `JWT_EXPIRATION_SECONDS` 设置为 60–86400 秒。重启时复用相同密钥；替换密钥会使旧 Token 失效。
+### 邮件（密码重置，可选）
+
+不设置 `MAIL_HOST` 时不发送邮件，重置链接输出到后端日志（`MAIL_HOST is not set; ... Development link ...`），本地演示可直接复制使用。
+要实际发信时设置以下环境变量（密码同样不写入仓库）：
+
+| 变量 | 说明 |
+| --- | --- |
+| `MAIL_HOST` / `MAIL_PORT` | SMTP 服务器与端口（默认 587，STARTTLS） |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | SMTP 账号与密码（Gmail 需使用“应用专用密码”） |
+| `MAIL_FROM` | 发件人地址，省略时使用 `MAIL_USERNAME` |
+| `FRONTEND_BASE_URL` | 邮件中链接的前端地址，默认 `http://localhost:5173` |
+| `MAIL_SMTP_AUTH` / `MAIL_STARTTLS` | 默认 `true`；不需要认证或 TLS 的服务器设为 `false` |
+
 Spring Boot 不自动读取 `.env` 文件。HTTP 端口默认 `8080`，可通过 `SERVER_PORT` 修改。
 示例按学校开发环境要求启用加密并信任服务器证书；`trustServerCertificate=true` 不校验证书，
 详见 [Microsoft JDBC 加密说明](https://learn.microsoft.com/en-us/sql/connect/jdbc/connecting-with-ssl-encryption)。
@@ -65,7 +79,7 @@ Spring Boot 不自动读取 `.env` 文件。HTTP 端口默认 `8080`，可通过
 配置为 `spring.jpa.hibernate.ddl-auto=validate`：Hibernate 只校验映射，不创建或修改表。
 
 - 新数据库的初始化步骤见 [SQLSERVER_INITIALIZATION.md](docs/SQLSERVER_INITIALIZATION.md)。
-- 表结构变更以 `docs/sql/` 下的编号脚本提供，由人工审核后在 SSMS 中手动执行，不自动执行。当前学校数据库已应用到 014；`015_add_images.sql`（图片上传）需在启动新版后端前手动执行。
+- 表结构变更以 `docs/sql/` 下的编号脚本提供，由人工审核后在 SSMS 中手动执行，不自动执行。当前学校数据库已应用到 014；`015_add_images.sql`（图片上传）、`016_add_password_reset_tokens.sql`（密码重置）需在启动新版后端前手动执行。
 - 新版后端依赖对应的列，启动前先确认所需迁移已执行；已有数据库不要重跑全部初始化脚本。
 - 学校数据库禁止使用 `create`、`create-drop`、`update` 或删除现有表的 SQL；`create-drop` 仅用于隔离的 H2 测试。
 - 所有表、关联表使用 `jecblog_` 前缀，并通过 `@Table`、`@JoinTable` 显式声明。

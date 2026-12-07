@@ -1,0 +1,98 @@
+%% JECBlog ER diagram (SQL Server, schema dbo). Source of truth: docs/sql/003, 005, 009, 010, 012-016 and the JPA entities.
+%% Rendered image: docs/design/jecblog-er.png (Mermaid 11, ELK layout). Update both when the schema changes.
+erDiagram
+  jecblog_users {
+    BIGINT id PK "NOT NULL IDENTITY"
+    NVARCHAR(254) email UK "NOT NULL"
+    VARCHAR(60) password_hash "NOT NULL BCrypt"
+    NVARCHAR(100) display_name "NOT NULL"
+    NVARCHAR(1000) bio "NULL"
+    NVARCHAR(500) avatar_url "NULL"
+    VARCHAR(20) role "NOT NULL USER/ADMIN"
+    BIT enabled "NOT NULL DEFAULT 1"
+    BIGINT auth_version "NOT NULL DEFAULT 0"
+    DATETIME2(6) created_at "NOT NULL"
+    DATETIME2(6) updated_at "NOT NULL"
+  }
+  jecblog_categories {
+    BIGINT id PK "NOT NULL IDENTITY"
+    NVARCHAR(100) name UK "NOT NULL"
+    VARCHAR(100) slug UK "NOT NULL"
+    NVARCHAR(1000) description "NULL"
+    DATETIME2(6) created_at "NOT NULL"
+    DATETIME2(6) updated_at "NOT NULL"
+  }
+  jecblog_tags {
+    BIGINT id PK "NOT NULL IDENTITY"
+    NVARCHAR(100) name UK "NOT NULL"
+    VARCHAR(100) slug UK "NOT NULL"
+    DATETIME2(6) created_at "NOT NULL"
+    DATETIME2(6) updated_at "NOT NULL"
+  }
+  jecblog_articles {
+    BIGINT id PK "NOT NULL IDENTITY"
+    NVARCHAR(200) title "NOT NULL"
+    NVARCHAR(MAX) content "NOT NULL Markdown"
+    NVARCHAR(1000) cover_image_url "NULL"
+    VARCHAR(20) status "NOT NULL DRAFT/PUBLISHED"
+    BIGINT author_id FK "NOT NULL"
+    BIGINT category_id FK "NULL"
+    DATETIME2(6) admin_deleted_at "NULL"
+    DATETIME2(6) created_at "NOT NULL"
+    DATETIME2(6) updated_at "NOT NULL"
+  }
+  jecblog_article_tags {
+    BIGINT article_id PK, FK "NOT NULL"
+    BIGINT tag_id PK, FK "NOT NULL"
+  }
+  jecblog_likes {
+    BIGINT user_id PK, FK "NOT NULL"
+    BIGINT article_id PK, FK "NOT NULL"
+    DATETIME2(6) created_at "NOT NULL"
+  }
+  jecblog_comments {
+    BIGINT id PK "NOT NULL IDENTITY"
+    BIGINT article_id FK "NOT NULL"
+    BIGINT user_id FK "NOT NULL"
+    BIGINT parent_comment_id FK "NULL"
+    NVARCHAR(2000) content "NOT NULL"
+    BIT is_hidden "NOT NULL"
+    DATETIME2(6) admin_hidden_at "NULL"
+    DATETIME2(6) created_at "NOT NULL"
+    DATETIME2(6) updated_at "NOT NULL"
+  }
+  jecblog_article_views {
+    BIGINT id PK "NOT NULL IDENTITY"
+    BIGINT article_id FK "NOT NULL"
+    DATETIME2(6) created_at "NOT NULL"
+  }
+  jecblog_images {
+    BIGINT id PK "NOT NULL IDENTITY"
+    VARCHAR(32) token UK "NOT NULL"
+    BIGINT owner_id FK "NOT NULL"
+    VARCHAR(20) content_type "NOT NULL"
+    INT size_bytes "NOT NULL"
+    VARBINARY(MAX) data "NOT NULL"
+    DATETIME2(6) created_at "NOT NULL"
+  }
+  jecblog_password_reset_tokens {
+    BIGINT id PK "NOT NULL IDENTITY"
+    BIGINT user_id FK "NOT NULL"
+    VARCHAR(64) token_hash UK "NOT NULL SHA-256"
+    DATETIME2(6) expires_at "NOT NULL"
+    DATETIME2(6) used_at "NULL"
+    DATETIME2(6) created_at "NOT NULL"
+  }
+
+  jecblog_users ||--o{ jecblog_articles : "author_id"
+  jecblog_categories |o--o{ jecblog_articles : "category_id"
+  jecblog_articles ||--o{ jecblog_article_tags : "article_id"
+  jecblog_tags ||--o{ jecblog_article_tags : "tag_id"
+  jecblog_users ||--o{ jecblog_likes : "user_id"
+  jecblog_articles ||--o{ jecblog_likes : "article_id"
+  jecblog_articles ||--o{ jecblog_comments : "article_id"
+  jecblog_users ||--o{ jecblog_comments : "user_id"
+  jecblog_comments |o--o{ jecblog_comments : "parent_comment_id"
+  jecblog_articles ||--o{ jecblog_article_views : "article_id"
+  jecblog_users ||--o{ jecblog_images : "owner_id"
+  jecblog_users ||--o{ jecblog_password_reset_tokens : "user_id"

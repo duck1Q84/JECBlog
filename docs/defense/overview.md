@@ -61,6 +61,8 @@ flowchart LR
 
 ## 4. データベース設計
 
+全列（型・PK/FK・NOT NULL）を記載した詳細版：[ER図（PNG）](../design/jecblog-er.png)（元データ：[jecblog-er.mmd](../design/jecblog-er.mmd)）。下は表どうしの関係だけを示した簡略版です。
+
 ```mermaid
 erDiagram
   jecblog_users ||--o{ jecblog_articles : "author_id"

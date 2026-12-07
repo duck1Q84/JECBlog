@@ -62,4 +62,10 @@ function logout() { auth.clear(); router.push('/') }
   .header-links { width:100%; order:3; gap:8px; }.header-links a,.header-links button { flex:1; padding:8px 6px; font-size:12px; gap:5px; }
   .header-search { order:2; min-width:0; }.header-links .ui-icon { width:16px; height:16px; }
 }
+/* Narrow phones (320–420px): the signed-in header has 4 buttons whose labels must not wrap.
+   Equal columns with the icon above the label keep them inside the screen instead of widening the page. */
+@media(max-width:420px) {
+  .header-links { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; }
+  .header-links a,.header-links button { flex-direction:column; gap:2px; min-width:0; min-height:50px; padding:6px 2px; font-size:12px; }
+}
 </style>

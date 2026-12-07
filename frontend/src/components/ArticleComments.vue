@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -71,7 +72,7 @@ watch(() => [props.articleId, auth.token], () => { comments.value = []; content.
     <p v-if="loaded && !loading && !rows.length" class="empty-comments">まだコメントはありません。</p>
     <ol class="comment-list">
       <li v-for="row in rows" :key="row.comment.id" :data-comment-id="row.comment.id" :class="{ 'is-hidden': row.comment.hidden || row.comment.adminHidden, 'is-reply': row.depth > 0 }" :style="{ marginLeft: Math.min(row.depth, 4) * 12 + 'px' }">
-        <p class="comment-meta"><strong v-if="!row.comment.hidden && !row.comment.adminHidden">{{ row.comment.author?.displayName ?? '不明なユーザー' }}</strong> <time :datetime="row.comment.createdAt">{{ row.comment.createdAt?.replace('T', ' ') }}</time></p>
+        <p class="comment-meta"><strong v-if="!row.comment.hidden && !row.comment.adminHidden">{{ row.comment.author?.displayName ?? '不明なユーザー' }}</strong> <time :datetime="row.comment.createdAt">{{ jstDateTime(row.comment.createdAt) }}</time></p>
         <small v-if="row.comment.parentCommentId != null">↳ コメント #{{ row.comment.parentCommentId }} への返信</small>
         <p class="comment-body">{{ row.comment.hidden ? 'このコメントは削除されました。' : row.comment.adminHidden ? 'このコメントは管理者により非表示にされています。' : row.comment.content }}</p>
         <div v-if="auth.isAuthenticated && !row.comment.hidden && !row.comment.adminHidden" class="comment-actions">

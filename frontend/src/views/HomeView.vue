@@ -5,6 +5,7 @@ import ArticleThumbnail from '../components/ArticleThumbnail.vue'
 import { searchPublicArticles } from '../api/article'
 import { getCategories, getTags } from '../api/classification'
 import { readTopQuery, changeTopQuery } from '../topPageState'
+import { jstDate } from '../dateFormat'
 const route = useRoute(), router = useRouter()
 const state = computed(() => readTopQuery(route.query))
 const categories = ref([]), tags = ref([]), facetsLoading = ref(true), facetsError = ref('')
@@ -39,7 +40,7 @@ async function loadArticles() {
     if (id === requestId) error.value = '記事を取得できませんでした。通信状態と検索条件を確認してください。'
   } finally { if (id === requestId) loading.value = false }
 }
-function date(value) { return value ? value.slice(0, 10).replaceAll('-', '/') : '' }
+const date = jstDate
 watch(() => route.fullPath, loadArticles, { immediate: true })
 onMounted(loadFacets)
 onBeforeUnmount(() => { requestId++ })

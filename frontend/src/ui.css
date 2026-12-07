@@ -34,8 +34,8 @@ main.ui-page.ui-page{box-sizing:border-box;max-width:1280px;margin:32px auto 64p
 .ui-page .selected-filters{color:var(--ui-muted);font-size:12px}
 .ui-page .reset-filters{background:transparent;border:0;padding:4px;min-height:32px;color:var(--ui-primary);font-size:12px}
 .ui-page .sort-row{margin:20px 0;color:var(--ui-muted);font-size:13px}
-.ui-page .sort-options{flex-wrap:wrap;gap:12px}.ui-page .sort-options label{font-size:13px;font-weight:500}
-.ui-page .sort-options input{accent-color:var(--ui-primary)}
+.ui-page .sort-options{flex-wrap:wrap;gap:12px}.ui-page .sort-options label{font-size:13px;font-weight:500;min-height:40px;padding:0 4px;cursor:pointer}
+.ui-page .sort-options input{accent-color:var(--ui-primary);width:18px;height:18px}
 .ui-page .article-card{padding:18px;margin-bottom:16px;border:1px solid var(--ui-border);border-radius:14px;gap:18px;align-items:center}
 .ui-page .article-card:hover{border-color:#a7c5f4;box-shadow:var(--ui-shadow)}
 .ui-page .thumbnail{width:168px;min-height:110px;border:0;border-radius:12px;overflow:hidden;background:var(--ui-bg)}
@@ -68,7 +68,7 @@ main.ui-page.ui-auth{max-width:520px;margin:48px auto;padding:32px;background:wh
 .ui-page .mypage-layout article a{display:inline-block;padding:6px 0;font-size:14px}.ui-page .actions{justify-content:center;margin-top:24px;font-size:13px}
 main.profile-edit-page{max-width:760px}.profile-edit-page form{padding:28px;border:1px solid var(--ui-border);border-radius:var(--ui-radius);background:white;box-shadow:var(--ui-shadow);margin-top:24px}
 .profile-edit-page fieldset{min-width:0;margin:0}.profile-edit-page label:first-child{margin-top:0}.profile-edit-page fieldset>p{color:var(--ui-muted);font-size:13px}
-.profile-edit-page fieldset>button{background:var(--ui-primary);color:white;min-width:130px}.profile-edit-page fieldset>a{font-size:14px}
+.profile-edit-page fieldset>button{background:var(--ui-primary);color:white;min-width:130px}.profile-edit-page fieldset>a{font-size:14px;display:inline-flex;align-items:center;min-height:44px;padding:0 12px}
 /* Detail only: no effect on the approved editor or Markdown preview. */
 main.ui-page.detail-page{max-width:1000px}.detail-page .article-detail{padding:36px;margin-top:20px;border:1px solid var(--ui-border);border-radius:20px;background:white;box-shadow:var(--ui-shadow);min-width:0}
 .detail-page .article-detail>h1{font-size:clamp(26px,3vw,36px);overflow-wrap:anywhere}.detail-page .article-detail>h1+p{font-size:13px;color:var(--ui-muted);line-height:1.9}
@@ -86,9 +86,9 @@ main.ui-page.detail-page{max-width:1000px}.detail-page .article-detail{padding:3
 .detail-page .comment-body{line-height:1.9}.detail-page .comment-actions button{background:var(--ui-bg);font-size:12px;min-height:34px;padding:5px 12px}
 .detail-page .comment-actions .delete-comment{color:var(--ui-error);background:white}.detail-page .article-comments form{padding:20px;background:var(--ui-bg);border-radius:14px;margin-top:24px}
 .detail-page .article-comments fieldset{min-width:0}.detail-page .article-comments button[type=submit]{background:var(--ui-primary);color:white;padding:10px 24px}
-main.not-found-page{max-width:650px;text-align:center;padding:40px 24px;background:white;border:1px solid var(--ui-border);border-radius:20px}.not-found-page .error-number{font-size:64px;font-weight:750;color:var(--ui-primary);margin:0}
+main.not-found-page{max-width:650px;text-align:center;padding:40px 24px;background:white;border:1px solid var(--ui-border);border-radius:20px}.not-found-page>a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--ui-border);border-radius:10px;text-decoration:none;font-weight:600}.not-found-page .error-number{font-size:64px;font-weight:750;color:var(--ui-primary);margin:0}
 @media(max-width:1000px){.ui-page .top-layout{grid-template-columns:220px minmax(0,1fr);gap:16px}.ui-page .thumbnail{width:110px;min-height:90px}.ui-page .article-results{padding:20px}.ui-page .filter-summary{flex-wrap:wrap}.ui-page .mypage-layout{grid-template-columns:250px minmax(0,1fr);gap:20px}}
-@media(max-width:700px){main.ui-page.ui-page{padding:0 16px;margin-top:24px}.ui-page .top-layout,.ui-page .mypage-layout{grid-template-columns:1fr}.ui-page .filter-sidebar{padding:20px}.ui-page .category-list{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ui-page .category-list label{font-size:13px;padding:8px}.ui-page .filter-summary{align-items:flex-start}.ui-page .article-results{padding:18px 14px}.ui-page .article-card{padding:14px;gap:12px;align-items:flex-start}.ui-page .thumbnail{width:80px;min-height:80px}.ui-page .card-body h3{font-size:17px}.ui-page .metadata{font-size:11px}.ui-page .profile-card{position:static}.ui-page .panel{padding:20px}.ui-page .actions{gap:10px}.ui-page .tag-dialog{padding:20px}.ui-page .tag-dialog .muted{margin-top:20px}main.ui-page.ui-auth{margin:24px 16px;max-width:none;padding:26px 22px}main.profile-edit-page form{padding:22px}.detail-page .article-detail{padding:22px 16px}.detail-page .markdown-content{font-size:15px}.detail-page .comment-list li{padding:14px 12px}.detail-page .article-comments form{padding:16px 12px}main.not-found-page{margin:24px 16px;padding:32px 20px}}
+@media(max-width:700px){main.ui-page.ui-page{padding:0 16px;margin-top:24px}.ui-page .top-layout,.ui-page .mypage-layout{grid-template-columns:1fr}.ui-page .filter-sidebar{padding:20px}.ui-page .category-list{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ui-page .category-list label{font-size:13px;padding:8px}.ui-page .filter-summary{align-items:flex-start}.ui-page .article-results{padding:18px 14px}.ui-page .article-card{padding:14px;gap:12px;align-items:flex-start}.ui-page .thumbnail{width:80px;min-height:80px}.ui-page .card-body h3{font-size:17px}.ui-page .metadata{font-size:12px}.ui-page .profile-card{position:static}.ui-page .panel{padding:20px}.ui-page .actions{gap:10px}.ui-page .tag-dialog{padding:20px}.ui-page .tag-dialog .muted{margin-top:20px}main.ui-page.ui-auth{margin:24px 16px;max-width:none;padding:26px 22px}main.profile-edit-page form{padding:22px}.detail-page .article-detail{padding:22px 16px}.detail-page .markdown-content{font-size:15px}.detail-page .comment-list li{padding:14px 12px}.detail-page .article-comments form{padding:16px 12px}main.not-found-page{margin:24px 16px;padding:32px 20px}}
 @media(prefers-reduced-motion:reduce){.ui-page button{transition:none}}
 
 .ui-page .profile-preview{display:flex;align-items:center;gap:16px;color:var(--ui-muted);font-size:13px;margin:20px 0}
@@ -123,3 +123,6 @@ main.not-found-page{max-width:650px;text-align:center;padding:40px 24px;backgrou
 .article-page.editor-page .back-link { margin-bottom:18px; }
 .ui-page.detail-page .detail-edit-link { margin-top:20px; background:#edf4ff; border-color:#b6cefa; color:var(--ui-primary); }
 .article-page.editor-page .back-link:focus-visible { outline:3px solid #99c0ff; outline-offset:3px; }
+
+/* Phones: tag chips are tapped often, keep them at least 36px high. */
+@media(max-width:700px){.ui-page :is(.tag-button,.card-tags button,.selected-filters button){min-height:36px}}

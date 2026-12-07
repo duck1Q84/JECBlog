@@ -13,13 +13,9 @@ export function readRankingPeriod(query) {
 export function rankingQuery(period) {
   return period === 'week' ? {} : { period }
 }
-// API timestamps are UTC without an offset; show the calendar date in JST.
-export function jstDate(value) {
-  if (!value) return ''
-  const date = new Date(value + 'Z')
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' })
-}
+// JST calendar date, shared with the other pages.
+export { jstDate } from './dateFormat.js'
+
 // Short plain-text summary of Markdown source for list display.
 export function plainExcerpt(markdown, length = 110) {
   const text = String(markdown ?? '')

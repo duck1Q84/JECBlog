@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import UiIcon from '../components/UiIcon.vue'
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -8,7 +9,7 @@ import { errorMessage } from '../api/client'
 const auth = useAuthStore()
 const loading = ref(true), error = ref(''), avatarFailed = ref(false)
 const result = ref({ content: [], page: 0, totalPages: 0 })
-const formatDate = value => value ? new Date(value + 'Z').toLocaleString('ja-JP') : ''
+const formatDate = jstDateTime
 async function load(page = 0) {
   loading.value = true; error.value = ''
   try {

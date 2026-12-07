@@ -21,6 +21,6 @@ const rendered = computed(() => DOMPurify.sanitize(markdown.render(props.content
 .markdown-content :deep(pre) { overflow:auto; padding:16px; background:#f4f7fb; border-radius:8px; }
 .markdown-content :deep(code) { font-family:Consolas,monospace; }
 .markdown-content :deep(table) { display:block; overflow:auto; border-collapse:collapse; }
-.markdown-content :deep(th), .markdown-content :deep(td) { border:1px solid #b6c2d2; padding:8px 12px; }
+.markdown-content :deep(th), .markdown-content :deep(td) { border:1px solid #b6c2d2; padding:8px 12px; min-width:7em; }
 .markdown-content :deep(blockquote) { border-left:4px solid #9bb7df; margin-left:0; padding-left:16px; color:#526174; }
 </style>

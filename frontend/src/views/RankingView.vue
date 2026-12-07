@@ -89,8 +89,8 @@ main.ui-page.ranking-page { max-width:1000px; }
 .ranking-body h3 a:hover { color:var(--ui-primary); text-decoration:underline; }
 .metadata { margin:0 0 6px; font-size:13px; color:var(--ui-muted); }
 .excerpt { margin:0 0 8px; font-size:14px; color:#334155; }
-.ranking-tags { display:flex; flex-wrap:wrap; gap:4px 10px; margin-bottom:8px; font-size:13px; }
-.ranking-tags a { text-decoration:none; }
+.ranking-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; font-size:13px; }
+.ranking-tags a { display:inline-flex; align-items:center; min-height:32px; padding:0 10px; border-radius:999px; background:#f3f7ff; text-decoration:none; overflow-wrap:anywhere; }
 .ranking-stats { display:flex; flex-wrap:wrap; gap:6px; margin:0; }
 .ranking-stats div { display:flex; gap:6px; align-items:baseline; padding:3px 10px; border-radius:999px; background:var(--ui-bg); font-size:13px; }
 .ranking-stats dt { color:var(--ui-muted); }

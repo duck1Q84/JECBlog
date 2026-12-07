@@ -3,6 +3,7 @@
 const recoveries = new Map()
 </script>
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { getArticle, createArticle, updateArticle } from '../api/article'
@@ -181,7 +182,7 @@ watch(() => route.fullPath, load, { immediate: true })
         </form>
       </template>
       <article v-else-if="article" class="article-detail">
-        <h1>{{ article.title }}</h1><p>{{ article.author.displayName }} · {{ article.createdAt }} · {{ article.status === 'DRAFT' ? '下書き' : '公開' }}</p>
+        <h1>{{ article.title }}</h1><p>{{ article.author.displayName }} · <time :datetime="article.createdAt">{{ jstDateTime(article.createdAt) }}</time><template v-if="article.updatedAt && jstDateTime(article.updatedAt) !== jstDateTime(article.createdAt)">（更新：<time :datetime="article.updatedAt">{{ jstDateTime(article.updatedAt) }}</time>）</template> · {{ article.status === 'DRAFT' ? '下書き' : '公開' }}</p>
         <p class="detail-taxonomy"><span v-if="article.category" class="category-badge">{{ article.category.name }}</span> <span v-for="tag in article.tags" :key="tag.id"> #{{ tag.name }}</span></p>
         <ArticleThumbnail :url="article.coverImageUrl || ''"/>
         <MarkdownContent :content="article.content"/>
@@ -240,7 +241,8 @@ watch(() => route.fullPath, load, { immediate: true })
 .markdown-help code { color:#3a5276; }.markdown-help pre { background:#f4f7fb; border:1px solid #e8edf5; border-radius:8px; padding:12px; font-size:12px; line-height:1.6; overflow:auto; }
 .editor-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .editor-tabs { display:flex; background:#f1f5f9; border-radius:9px; padding:4px; gap:4px; }
-.editor-tabs button { background:transparent; border-color:transparent; min-height:34px; padding:5px 16px; }
+.editor-tabs button { background:transparent; border-color:transparent; min-height:34px; padding:5px 16px; white-space:nowrap; }
+.editor-toolbar { flex-wrap:wrap; }
 .editor-tabs button[aria-pressed=true] { background:#f3f7ff; border-color:transparent; border-bottom-color:#0861ff; color:#0861ff; box-shadow:none; }
 .editor-form textarea,.preview { min-height:360px; padding:20px; margin:0; border:1px solid #d5deea; border-radius:10px; box-sizing:border-box; background:white; line-height:1.85; overflow-wrap:anywhere; }
 .editor-form textarea { resize:vertical; font-family:ui-monospace,monospace; font-size:15px; }
@@ -262,7 +264,7 @@ watch(() => route.fullPath, load, { immediate: true })
 @media(max-width:820px) {
   .editor-page { padding:0 18px 160px; }.editor-layout { grid-template-columns:1fr; }
   .editor-sidebar { position:static; }.editor-heading { align-items:flex-start; }.editor-heading h1 { font-size:25px; }
-  .edit-indicator { font-size:11px; padding:5px 8px; }.editor-heading p { font-size:13px; }
+  .edit-indicator { font-size:12px; padding:5px 8px; }.editor-heading p { font-size:13px; }
   .editor-actions { position:fixed; bottom:0; left:0; right:0; z-index:20; background:#fffffff5; backdrop-filter:blur(10px); border-top:1px solid #dbe4f0; box-shadow:0 -4px 16px #24334a08; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); gap:8px; }
   .editor-actions button { min-height:44px; }.editor-actions .cancel-button:last-child:nth-child(3) { min-height:32px; }
   .editor-form input,.editor-form select,.editor-form textarea { scroll-margin-bottom:160px; }
@@ -271,6 +273,6 @@ watch(() => route.fullPath, load, { immediate: true })
   .classification-fields,.cover-layout { grid-template-columns:1fr; }.classification-fields { gap:24px; }
   .editor-card { padding:18px; border-radius:12px; }.editor-heading { flex-wrap:wrap; gap:12px; margin-bottom:20px; }
   .cover-preview { max-width:260px; }.editor-form textarea,.preview { padding:14px; min-height:360px; }
-  .editor-toolbar { gap:8px; }.editor-tabs button { padding:5px 12px; }.editor-toolbar>.field-hint { font-size:11px; }
+  .editor-toolbar { gap:8px; }.editor-tabs button { padding:5px 12px; }.editor-toolbar>.field-hint { font-size:12px; }
 }
 </style>

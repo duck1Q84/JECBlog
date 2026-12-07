@@ -1,5 +1,6 @@
 # Manual requests for admin category/tag management.
-# Create, change and delete TEST categories/tags only. Never delete real tags here.
+# Create, change and delete TEST categories/tags only. Never delete real categories or tags here.
+# Deleting a category that has articles moves them to 「その他」 and creates 「その他」 (slug other) if it does not exist.
 @baseUrl = http://localhost:8080
 
 ### Guest -> 401
@@ -55,8 +56,25 @@ Content-Type: application/json
 
 {"name":"管理テストカテゴリ2","slug":"admin-test-category-2","description":"変更済み"}
 
-### Categories have no delete -> 405
+### Put the TEST category on a TEST article in the editor, then check articleCount
+GET {{baseUrl}}/api/admin/categories/{{testCategory.response.body.$.id}}
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+
+### Delete TEST category -> 204 (its articles move to その他; check the TEST article afterwards)
 DELETE {{baseUrl}}/api/admin/categories/{{testCategory.response.body.$.id}}
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+
+### Deleted -> 404 CATEGORY_NOT_FOUND
+DELETE {{baseUrl}}/api/admin/categories/{{testCategory.response.body.$.id}}
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+
+### Find その他 -> fallback true (exists once an article has been moved)
+# @name fallbackList
+GET {{baseUrl}}/api/admin/categories?q=その他
+Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
+
+### その他 cannot be deleted -> 409 CATEGORY_PROTECTED
+DELETE {{baseUrl}}/api/admin/categories/{{fallbackList.response.body.$.content[0].id}}
 Authorization: Bearer {{classAdminLogin.response.body.$.accessToken}}
 
 ### Create TEST tag -> 201

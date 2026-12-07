@@ -33,4 +33,9 @@ public class AdminCategoryController {
     public AdminCategoryResponse update(@PathVariable long id, @Valid @RequestBody AdminCategoryRequest request) {
         return service.update(id, request);
     }
+
+    /** Moves the category's articles to 「その他」 and deletes the category. */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long id) { service.delete(id); }
 }

@@ -94,6 +94,7 @@ class AdminClassificationIntegrationTests {
             send(post("/api/admin/tags"), token, category).andExpect(status().is(expected));
             send(put("/api/admin/tags/" + t.getId()), token, category).andExpect(status().is(expected));
             send(delete("/api/admin/tags/" + t.getId()), token, null).andExpect(status().is(expected));
+            send(delete("/api/admin/categories/" + c.getId()), token, null).andExpect(status().is(expected));
         }
         // The public classification APIs stay read-only for ordinary users.
         send(post("/api/categories"), userToken, category).andExpect(status().isForbidden());
@@ -160,10 +161,6 @@ class AdminClassificationIntegrationTests {
             send(post("/api/admin/categories"), adminToken, body).andExpect(status().isBadRequest());
         }
         assertThat(categories.count()).isEqualTo(2);
-        // Categories have no delete API.
-        var id = categories.findAll().get(0).getId();
-        send(delete("/api/admin/categories/" + id), adminToken, null).andExpect(status().isMethodNotAllowed());
-        assertThat(categories.existsById(id)).isTrue();
     }
 
     @Test
@@ -273,6 +270,160 @@ class AdminClassificationIntegrationTests {
         assertThat(tags.existsById(tag.getId())).isFalse();
         assertThat(joinRows()).isZero();
         assertThat(articles.existsById(target.getId())).isTrue();
+    }
+
+    Category fallback() {
+        return categories.findAll().stream().filter(c -> c.getName().equals("その他")).findFirst().orElseThrow();
+    }
+
+    Long categoryOf(Article article) {
+        return transaction.execute(s -> {
+            var category = articles.findById(article.getId()).orElseThrow().getCategory();
+            return category == null ? null : category.getId();
+        });
+    }
+
+    @Test
+    void deleteCategoryMovesEveryArticleToTheExistingFallback() throws Exception {
+        var other = categories.saveAndFlush(new Category("その他", "misc", null));
+        var backend = categories.saveAndFlush(new Category("Backend", "backend", null));
+        var frontend = categories.saveAndFlush(new Category("Frontend", "frontend", null));
+        var java = tags.saveAndFlush(new Tag("Java", "java"));
+        var published = article("Published", ArticleStatus.PUBLISHED, backend, java);
+        var draft = article("Draft", ArticleStatus.DRAFT, backend);
+        var removed = article("Removed", ArticleStatus.PUBLISHED, backend);
+        removed.adminDelete();
+        articles.saveAndFlush(removed);
+        var untouched = article("Untouched", ArticleStatus.PUBLISHED, frontend);
+        LocalDateTime updatedBefore = articles.findById(published.getId()).orElseThrow().getUpdatedAt();
+
+        send(delete("/api/admin/categories/" + backend.getId()), adminToken, null).andExpect(status().isNoContent());
+
+        assertThat(categories.existsById(backend.getId())).isFalse();
+        for (var moved : List.of(published, draft, removed)) assertThat(categoryOf(moved)).isEqualTo(other.getId());
+        assertThat(categoryOf(untouched)).isEqualTo(frontend.getId());
+        assertThat(articles.count()).isEqualTo(4);
+        assertThat(categories.count()).isEqualTo(2);
+        // Not an author edit: updated_at and tags stay as they were.
+        var reloaded = transaction.execute(s -> {
+            var a = articles.findById(published.getId()).orElseThrow();
+            return List.of(a.getUpdatedAt(), a.getTags().stream().map(Tag::getId).toList());
+        });
+        assertThat(reloaded).containsExactly(updatedBefore, List.of(java.getId()));
+        send(get("/api/admin/categories/" + other.getId()), adminToken, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.articleCount").value(2)).andExpect(jsonPath("$.fallback").value(true));
+        send(get("/api/admin/categories"), adminToken, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.slug=='frontend')].fallback").value(false));
+        assertThat(ordinary.browse("", "misc", List.of(), "newest", 0, 10).totalElements()).isEqualTo(1);
+
+        send(delete("/api/admin/categories/" + backend.getId()), adminToken, null).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
+        send(delete("/api/admin/categories/0"), adminToken, null).andExpect(status().isBadRequest());
+        // Saving an article with the deleted category id is rejected, not a 500.
+        send(put("/api/articles/" + untouched.getId()), userToken,
+                "{\"title\":\"Untouched\",\"content\":\"body\",\"status\":\"PUBLISHED\",\"categoryId\":" + backend.getId() + ",\"tagIds\":[]}")
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
+    }
+
+    @Test
+    void fallbackIsCreatedOnlyWhenArticlesNeedIt() throws Exception {
+        var unused = categories.saveAndFlush(new Category("Unused", "unused", null));
+        var used = categories.saveAndFlush(new Category("Used", "used", null));
+        var a = article("A", ArticleStatus.DRAFT, used);
+
+        send(delete("/api/admin/categories/" + unused.getId()), adminToken, null).andExpect(status().isNoContent());
+        assertThat(categories.findAll()).extracting(Category::getSlug).containsExactly("used");
+
+        send(delete("/api/admin/categories/" + used.getId()), adminToken, null).andExpect(status().isNoContent());
+        var created = fallback();
+        assertThat(created.getSlug()).isEqualTo("other");
+        assertThat(created.getDescription()).isEqualTo("削除されたカテゴリの記事の移動先");
+        assertThat(categoryOf(a)).isEqualTo(created.getId());
+        send(get("/api/admin/categories"), adminToken, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("その他")).andExpect(jsonPath("$.content[0].fallback").value(true));
+    }
+
+    @Test
+    void fallbackCannotBeDeletedOrRenamedAndASlugClashStopsTheDelete() throws Exception {
+        var other = categories.saveAndFlush(new Category("その他", "misc", null));
+        send(delete("/api/admin/categories/" + other.getId()), adminToken, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CATEGORY_PROTECTED"));
+        send(put("/api/admin/categories/" + other.getId()), adminToken, "{\"name\":\"Misc\",\"slug\":\"misc\"}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CATEGORY_PROTECTED"));
+        // Slug and description stay editable.
+        send(put("/api/admin/categories/" + other.getId()), adminToken, "{\"name\":\"その他\",\"slug\":\"others\",\"description\":\"移動先\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.slug").value("others")).andExpect(jsonPath("$.fallback").value(true));
+        assertThat(categories.existsById(other.getId())).isTrue();
+
+        // Without a fallback and with slug "other" taken, nothing changes and the admin gets a clear 409.
+        categories.deleteById(other.getId());
+        categories.saveAndFlush(new Category("Misc", "other", null));
+        var used = categories.saveAndFlush(new Category("Used", "used", null));
+        var a = article("A", ArticleStatus.PUBLISHED, used);
+        send(delete("/api/admin/categories/" + used.getId()), adminToken, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("FALLBACK_SLUG_TAKEN"));
+        assertThat(categories.existsById(used.getId())).isTrue();
+        assertThat(categoryOf(a)).isEqualTo(used.getId());
+    }
+
+    @Test
+    void categoryDeleteWaitsForAnAuthorEditingAnArticleInsteadOfDeadlocking() throws Exception {
+        var target = categories.saveAndFlush(new Category("Target", "target", null));
+        var other = categories.saveAndFlush(new Category("その他", "other", null));
+        var editing = article("Editing", ArticleStatus.DRAFT, target);
+        var locked = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            // Mirrors ArticleService.update: lock the article row, then the category row, then save.
+            var save = pool.submit(() -> transaction.executeWithoutResult(s -> {
+                var a = articles.findByIdForUpdate(editing.getId()).orElseThrow();
+                locked.countDown();
+                sleep(300);
+                a.classify(categories.lockById(target.getId()).orElseThrow(), Set.of());
+                articles.flush();
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            var remove = pool.submit(() -> categoryAdmin.delete(target.getId()));
+            save.get(15, TimeUnit.SECONDS);
+            remove.get(15, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(categories.existsById(target.getId())).isFalse();
+        assertThat(categoryOf(editing)).isEqualTo(other.getId());
+    }
+
+    @Test
+    void articleSavedIntoTheCategoryDuringTheDeleteMakesItRetryable() throws Exception {
+        var target = categories.saveAndFlush(new Category("Target", "target", null));
+        var other = categories.saveAndFlush(new Category("その他", "other", null));
+        var locked = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        java.util.concurrent.Future<Void> remove;
+        Article[] created = new Article[1];
+        try {
+            // Mirrors ArticleService.create: lock the category row, insert the article, commit.
+            var save = pool.submit(() -> transaction.executeWithoutResult(s -> {
+                var category = categories.lockById(target.getId()).orElseThrow();
+                locked.countDown();
+                sleep(300);
+                var a = new Article("New", "body", ArticleStatus.PUBLISHED, author);
+                a.classify(category, Set.of());
+                created[0] = articles.saveAndFlush(a);
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            remove = pool.submit(() -> { categoryAdmin.delete(target.getId()); return null; });
+            save.get(15, TimeUnit.SECONDS);
+            var failure = org.assertj.core.api.Assertions.catchThrowable(() -> remove.get(15, TimeUnit.SECONDS));
+            assertThat(failure).hasCauseInstanceOf(jp.ac.jec.jecblog.exception.ClassificationConflictException.class);
+        } finally {
+            pool.shutdownNow();
+        }
+        // Rolled back completely; a retry succeeds and moves the new article.
+        assertThat(categories.existsById(target.getId())).isTrue();
+        assertThat(categoryOf(created[0])).isEqualTo(target.getId());
+        categoryAdmin.delete(target.getId());
+        assertThat(categoryOf(created[0])).isEqualTo(other.getId());
     }
 
     private static void sleep(long millis) {

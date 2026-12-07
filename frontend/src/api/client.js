@@ -23,6 +23,8 @@ const messages = {
   CATEGORY_NOT_FOUND: '選択したカテゴリが見つかりません。', TAG_NOT_FOUND: '選択したタグが見つかりません。',
   CATEGORY_NAME_EXISTS: 'このカテゴリ名は既に使われています。', CATEGORY_SLUG_EXISTS: 'この slug は既に使われています。',
   TAG_NAME_EXISTS: 'このタグ名は既に使われています。', TAG_SLUG_EXISTS: 'この slug は既に使われています。',
+  CATEGORY_PROTECTED: '「その他」カテゴリは削除済みカテゴリの記事の移動先のため、削除や名前の変更はできません。',
+  FALLBACK_SLUG_TAKEN: '「その他」カテゴリを自動作成できません。slug「other」を別のカテゴリが使っています。先に「その他」カテゴリを作成するか、その slug を変更してください。',
   FORBIDDEN: 'この操作を行う権限がありません。', UNAUTHORIZED: 'ログインが必要です。もう一度ログインしてください。',
   INVALID_CREDENTIALS: 'メールアドレスまたはパスワードが正しくありません。',
   EMAIL_ALREADY_EXISTS: 'このメールアドレスは既に登録されています。',

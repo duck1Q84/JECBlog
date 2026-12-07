@@ -26,7 +26,8 @@ public class ArticleService {
     private final jp.ac.jec.jecblog.repository.TagRepository tags;
 
     private void classify(Article article, ArticleRequest request) {
-        Category category = request.categoryId() == null ? null : categories.findById(request.categoryId())
+        // Lock order for every article write: article row -> category row -> tag rows.
+        Category category = request.categoryId() == null ? null : categories.lockById(request.categoryId())
                 .orElseThrow(() -> new jp.ac.jec.jecblog.exception.ClassificationNotFoundException(
                         "CATEGORY_NOT_FOUND", "Category not found"));
         var ids = new java.util.LinkedHashSet<>(request.tagIds());

@@ -12,8 +12,9 @@ const artifacts = resolve(root, '../backend/target/admin-classifications-browser
 await mkdir(artifacts, { recursive: true })
 let role = 'ADMIN', apiStatus = 200, pauseApi = false, writes = [], queries = [], nextId = 101
 const now = '2026-12-03T03:00:00'
+let deleteCode = ''
 const data = {
-  categories: Array.from({ length: 25 }, (_, i) => ({ id: i + 1, name: i === 0 ? 'バックエンド' : 'カテゴリ' + (i + 1), slug: i === 0 ? 'backend' : 'category-' + (i + 1), description: i === 0 ? 'サーバー側の開発技術、API、認証処理などに関する記事' : null, articleCount: i, createdAt: now, updatedAt: now })),
+  categories: Array.from({ length: 25 }, (_, i) => ({ id: i + 1, name: i === 0 ? 'バックエンド' : i === 24 ? 'その他' : 'カテゴリ' + (i + 1), slug: i === 0 ? 'backend' : i === 24 ? 'other' : 'category-' + (i + 1), description: i === 0 ? 'サーバー側の開発技術、API、認証処理などに関する記事' : null, articleCount: i, createdAt: now, updatedAt: now, fallback: i === 24 })),
   tags: [{ id: 1, name: 'Spring Boot', slug: 'spring-boot', articleCount: 72, createdAt: now, updatedAt: now }, { id: 2, name: 'スパム', slug: 'spam', articleCount: 3, createdAt: now, updatedAt: now }],
 }
 const server = createServer(async (req, res) => {
@@ -45,6 +46,8 @@ const server = createServer(async (req, res) => {
       const item = list.find(c => c.id === id)
       if (!item) { res.statusCode = 404; return res.end(JSON.stringify({ code: match[1] === 'tags' ? 'TAG_NOT_FOUND' : 'CATEGORY_NOT_FOUND' })) }
       if (req.method === 'PUT') { Object.assign(item, JSON.parse(body), { updatedAt: '2026-12-03T04:00:00' }); return res.end(JSON.stringify(item)) }
+      if (req.method === 'DELETE' && item.fallback) { res.statusCode = 409; return res.end(JSON.stringify({ code: 'CATEGORY_PROTECTED' })) }
+      if (req.method === 'DELETE' && deleteCode) { res.statusCode = 409; return res.end(JSON.stringify({ code: deleteCode })) }
       if (req.method === 'DELETE') { writes.push({ method: 'DELETE', kind: match[1], id }); list.splice(list.indexOf(item), 1); res.statusCode = 204; return res.end() }
       return res.end(JSON.stringify(item))
     }
@@ -165,6 +168,30 @@ try {
   await until(() => evaluate("!!document.querySelector('[role=alert]')"), 'save failure'); assert.equal(await value('[name=name]'), '失敗する名前'); apiStatus = 200
   await widths('category-form')
 
+  // Category delete: articles move to その他; その他 itself is protected.
+  await navigate('/admin/categories/25'); await formReady(); await until(async () => (await value('[name=name]')) === 'その他', 'fallback loaded')
+  assert.ok(await evaluate("document.querySelector('[name=name]').readOnly"))
+  assert.ok(await text('名前の変更と削除はできません'))
+  assert.ok(!(await evaluate("!!document.querySelector('.admin-danger') || !!document.querySelector('dialog')")))
+  await navigate('/admin/categories?q=その他'); await listReady()
+  assert.ok(await evaluate("document.querySelector('.admin-user-list li').innerText.includes('記事の移動先')"))
+  assert.equal(await evaluate("document.querySelectorAll('.fallback-badge').length"), 1)
+  await navigate('/admin/categories/3'); await formReady(); await until(async () => (await value('[name=name]')) === 'カテゴリ3', 'category loaded')
+  assert.ok(!(await evaluate("document.querySelector('[name=name]').readOnly")))
+  await click("document.querySelector('section.user-actions .admin-danger')"); await until(() => evaluate("document.querySelector('dialog').open"), 'category dialog')
+  const dialogText = await evaluate("document.querySelector('dialog').innerText")
+  assert.ok(dialogText.includes('カテゴリを削除しますか') && dialogText.includes('2 件の記事') && dialogText.includes('「その他」カテゴリに移動します'), dialogText)
+  await widths('category-delete')
+  await click("document.querySelector('dialog button')"); assert.ok(!(await evaluate("document.querySelector('dialog').open")))
+  deleteCode = 'FALLBACK_SLUG_TAKEN'
+  await click("document.querySelector('section.user-actions .admin-danger')"); await click("document.querySelector('dialog .admin-danger')")
+  await until(() => text('slug「other」を別のカテゴリが使っています'), 'fallback slug conflict'); deleteCode = ''
+  assert.equal(writes.filter(w => w.method === 'DELETE').length, 0)
+  await click("document.querySelector('section.user-actions .admin-danger')"); await click("document.querySelector('dialog .admin-danger')")
+  await until(() => evaluate("location.pathname==='/admin/categories'"), 'category deleted')
+  await until(() => text('カテゴリ「カテゴリ3」を削除しました。2 件の記事を「その他」に移動しました。'), 'category delete notice')
+  assert.deepEqual(writes.at(-1), { method: 'DELETE', kind: 'categories', id: 3 })
+
   // Tags: menu, edit form without description, delete confirmation.
   await navigate('/admin/tags'); await listReady()
   assert.ok(await evaluate("document.querySelector('.tags-link').classList.contains('router-link-active')"))
@@ -174,7 +201,7 @@ try {
   await click("document.querySelector('section.user-actions .admin-danger')"); await until(() => evaluate("document.querySelector('dialog').open"), 'dialog')
   assert.ok(await evaluate("document.querySelector('dialog').innerText.includes('3 件の記事')"))
   await click("document.querySelector('dialog button')"); assert.ok(!(await evaluate("document.querySelector('dialog').open")))
-  assert.equal(writes.filter(w => w.method === 'DELETE').length, 0)
+  assert.equal(writes.filter(w => w.method === 'DELETE' && w.kind === 'tags').length, 0)
   apiStatus = 500; await click("document.querySelector('section.user-actions .admin-danger')"); await click("document.querySelector('dialog .admin-danger')")
   await until(() => evaluate("!!document.querySelector('[role=alert]')"), 'delete failure'); assert.equal(data.tags.length, 2); apiStatus = 200
   await click("document.querySelector('section.user-actions .admin-danger')"); pauseApi = true; await click("document.querySelector('dialog .admin-danger')")
@@ -187,7 +214,7 @@ try {
   for (const code of [403, 404, 500]) { apiStatus = code; await navigate('/admin/tags/1'); await until(() => evaluate("!!document.querySelector('[role=alert]')"), 'error ' + code) }
   apiStatus = 200
   assert.equal(errors.length, 0, JSON.stringify(errors))
-  console.log('PASS: admin categories/tags permissions, menu, list paging/search/empty, slug suggestion, validation, 409 field errors, create/edit, tag delete confirmation and failure, load errors, 1440/1280/768/390. Mock APIs only.')
+  console.log('PASS: admin categories/tags permissions, menu, list paging/search/empty, slug suggestion, validation, 409 field errors, create/edit, category delete to その他 and protected fallback, tag delete confirmation and failure, load errors, 1440/1280/768/390. Mock APIs only.')
 } finally {
   if (ws?.readyState === 1) { ws.send(JSON.stringify({ id: ++sequence, method: 'Browser.close' })); ws.close() }
   browser.kill()

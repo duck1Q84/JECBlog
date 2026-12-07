@@ -2,9 +2,9 @@
 // Shared create/edit form for categories and tags (the wireframe uses one form for both).
 import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { getAdminClassification, createAdminClassification, updateAdminClassification, deleteAdminTag } from '../api/adminClassifications'
+import { getAdminClassification, createAdminClassification, updateAdminClassification, deleteAdminClassification } from '../api/adminClassifications'
 import { errorMessage } from '../api/client'
-import { classificationKinds, suggestSlug, validateClassification, classificationBody, conflictField } from '../adminClassification'
+import { classificationKinds, suggestSlug, validateClassification, classificationBody, conflictField, deleteDescription, deleteNotice, FALLBACK_CATEGORY } from '../adminClassification'
 import '../assets/admin-users.css'
 
 const route = useRoute(), router = useRouter()
@@ -16,6 +16,8 @@ const loading = ref(false), busy = ref(false), error = ref(''), success = ref(''
 let generation = 0, slugTouched = false
 const date = v => new Date(v + 'Z').toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
 const slugChanged = computed(() => item.value && form.slug.trim() !== item.value.slug)
+// The その他 category receives articles of deleted categories: no delete, no rename.
+const isFallback = computed(() => kind.value === 'category' && !!item.value?.fallback)
 
 function fill(data) {
   item.value = data
@@ -72,11 +74,11 @@ function cancelDelete() { if (!busy.value) dialog.value.close() }
 async function confirmDelete() {
   if (busy.value) return
   busy.value = true; error.value = ''; success.value = ''
-  const n = generation, { id, name } = item.value
+  const n = generation, target = item.value
   try {
-    await deleteAdminTag(id)
+    await deleteAdminClassification(kind.value, target.id)
     dialog.value?.close()
-    if (n === generation) router.replace({ path: label.value.path, state: { notice: 'タグ「' + name + '」を削除しました。' } })
+    if (n === generation) router.replace({ path: label.value.path, state: { notice: deleteNotice(kind.value, target) } })
   } catch (e) {
     dialog.value?.close()
     if (n === generation) error.value = errorMessage(e)
@@ -101,8 +103,9 @@ onBeforeUnmount(() => { generation++ })
       <div class="field">
         <label for="classification-name">{{ label.noun }}名 <span aria-hidden="true">*</span></label>
         <div>
-          <input id="classification-name" name="name" v-model="form.name" maxlength="100" required
-            :aria-invalid="!!errors.name" aria-describedby="classification-name-error">
+          <input id="classification-name" name="name" v-model="form.name" maxlength="100" required :readonly="isFallback"
+            :aria-invalid="!!errors.name" aria-describedby="classification-name-hint classification-name-error">
+          <p v-if="isFallback" id="classification-name-hint" class="muted fallback-note">このカテゴリは削除されたカテゴリの記事の移動先です。名前の変更と削除はできません（slug・説明は変更できます）。</p>
           <p v-if="errors.name" id="classification-name-error" class="field-error">{{ errors.name }}</p>
         </div>
       </div>
@@ -136,16 +139,17 @@ onBeforeUnmount(() => { generation++ })
       </div>
     </form>
 
-    <section v-if="kind === 'tag' && item" class="panel user-actions">
-      <h2>タグの削除</h2>
-      <p>規約に反するタグなどを削除します。記事本体は削除されず、各記事からこのタグが外れます。</p>
-      <div><button class="admin-danger" :disabled="busy" @click="askDelete">タグを削除する</button></div>
+    <section v-if="item && !isFallback" class="panel user-actions delete-section">
+      <h2>{{ label.noun }}の削除</h2>
+      <p v-if="kind === 'tag'">規約に反するタグなどを削除します。記事本体は削除されず、各記事からこのタグが外れます。</p>
+      <p v-else>このカテゴリの記事は削除されず、「{{ FALLBACK_CATEGORY }}」カテゴリに移動します。</p>
+      <div><button class="admin-danger" :disabled="busy" @click="askDelete">{{ label.noun }}を削除する</button></div>
     </section>
 
-    <dialog v-if="kind === 'tag'" ref="dialog" class="admin-confirm" aria-labelledby="tag-delete-title" @cancel="busy ? $event.preventDefault() : cancelDelete()">
-      <h2 id="tag-delete-title">タグを削除しますか？</h2>
-      <p>#{{ item?.name }}</p>
-      <p>このタグは {{ item?.articleCount }} 件の記事（公開・下書き）から外れます。管理者による削除済み記事との関連付けも解除されます。記事本体は削除されません。この操作は元に戻せません。</p>
+    <dialog v-if="item && !isFallback" ref="dialog" class="admin-confirm" aria-labelledby="classification-delete-title" @cancel="busy ? $event.preventDefault() : cancelDelete()">
+      <h2 id="classification-delete-title">{{ label.noun }}を削除しますか？</h2>
+      <p>{{ kind === 'tag' ? '#' : '' }}{{ item?.name }}</p>
+      <p>{{ deleteDescription(kind, item) }}</p>
       <div class="user-actions">
         <button autofocus :disabled="busy" @click="cancelDelete">キャンセル</button>
         <button class="admin-danger" :disabled="busy" @click="confirmDelete">{{ busy ? '削除中…' : '削除する' }}</button>
@@ -165,6 +169,7 @@ onBeforeUnmount(() => { generation++ })
 .field p { margin: 6px 0 0; font-size: 12px }
 .field-error { color: #b42336 }
 .field-warning { color: #8a5a00 }
+.field input[readonly] { background: var(--ui-bg); color: var(--ui-muted) }
 .classification-meta { display: grid; grid-template-columns: 160px 1fr; gap: 10px 20px; font-size: 14px }
 .classification-meta dt { font-weight: 650 }
 .classification-meta dd { margin: 0 }

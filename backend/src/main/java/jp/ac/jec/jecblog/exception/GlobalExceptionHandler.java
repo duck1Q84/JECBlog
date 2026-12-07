@@ -33,7 +33,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ClassificationConflictException.class)
     public ResponseEntity<ApiError> classificationConflict(ClassificationConflictException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiError.of(exception.getCode(), "Name or slug is already in use"));
+                .body(ApiError.of(exception.getCode(), exception.getMessage()));
     }
 
     @ExceptionHandler(ClassificationNotFoundException.class)

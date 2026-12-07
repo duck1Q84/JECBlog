@@ -41,7 +41,7 @@ onBeforeUnmount(() => { generation++ })
     <h1>{{ label.title }}</h1>
     <p class="muted">{{ kind === 'tag'
       ? 'タグの名前と slug を管理します。不適切なタグは削除でき、削除すると記事から外れます。'
-      : 'カテゴリの名前・slug・説明を管理します。カテゴリは削除できません。' }}</p>
+      : 'カテゴリの名前・slug・説明を管理します。カテゴリを削除すると、その記事は「その他」カテゴリに移動します。' }}</p>
     <p v-if="notice" role="status" class="panel">{{ notice }}</p>
     <form class="admin-filter panel" @submit.prevent="search">
       <label>名前・slug<input name="q" v-model="q" maxlength="200" placeholder="キーワードを入力"></label>
@@ -57,7 +57,7 @@ onBeforeUnmount(() => { generation++ })
       <ul v-else class="admin-user-list">
         <li v-for="item in result.content" :key="item.id">
           <div class="user-overview">
-            <h2>{{ item.name }}</h2>
+            <h2>{{ item.name }} <span v-if="item.fallback" class="fallback-badge">記事の移動先</span></h2>
             <p class="slug">slug：{{ item.slug }}</p>
             <p v-if="kind === 'category' && item.description" class="muted description">{{ item.description }}</p>
             <p class="muted">記事数：{{ item.articleCount }} 件 ・ 更新：{{ date(item.updatedAt) }} JST</p>
@@ -76,6 +76,7 @@ onBeforeUnmount(() => { generation++ })
 
 <style scoped>
 .admin-classifications .admin-filter label { flex: 3 }
+.fallback-badge { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #eaf4ff; color: #1957ae; font-size: 12px; font-weight: 600; vertical-align: middle }
 .admin-classifications .new-link { margin-left: auto; background: var(--ui-primary); color: white; border-color: var(--ui-primary) }
 .admin-classifications .new-link:hover { background: #0a4fc4 }
 .user-overview h2, .slug { overflow-wrap: anywhere }

@@ -15,7 +15,7 @@ README / AGENTS の Web / 25jn0135 は旧情報。実行環境の接続変数は
 - その後 CurrentUserAuthorities が毎リクエストDBからユーザーを取得し、ID・email・roleを照合。
   Tokenだけのroleを信頼しない。ROLE_ADMIN と hasRole("ADMIN") が対応する。
 - /api/admin および /api/admin/** 全体をADMIN限定にする。Guest=401、USER=403、ADMIN=許可。
-- GET /api/admin/test は {"message":"admin authenticated"} を返す検証専用API。
+- 権限の確認には GET /api/admin/dashboard を使う（旧検証専用API /api/admin/test は2026年12月7日に削除）。
 - 昇格・降格後、以前のroleを持つTokenは次のリクエストで401。再ログインが必要。
   アカウント削除・email不一致も401。roleはキャッシュしない（BearerリクエストごとにDB参照が1回増える）。
 - これは任意Tokenのブラックリスト機構ではない。同じroleへの再昇格時は、有効期限内の同じroleのTokenが再度有効になり得る。

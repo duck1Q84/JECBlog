@@ -1,11 +1,12 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { getDashboard } from '../api/admin'
 import { errorMessage } from '../api/client'
 const data = ref(null), loading = ref(true), error = ref(''), denied = ref(false)
 let generation = 0
 const cards = [['totalUsers','総ユーザー数'],['totalArticles','総記事数'],['publishedArticles','公開記事数'],['draftArticles','下書き記事数'],['totalComments','総コメント数'],['totalCategories','総カテゴリ数'],['totalTags','総タグ数']]
-const time = value => new Date(value + 'Z').toLocaleString('ja-JP', { timeZone:'Asia/Tokyo' })
+const time = jstDateTime
 async function load() {
   const current = ++generation; loading.value = true; error.value = ''; denied.value = false; data.value = null
   try { const result = await getDashboard(); if(current === generation) data.value = result }

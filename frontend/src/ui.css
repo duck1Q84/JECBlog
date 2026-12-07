@@ -122,7 +122,8 @@ main.not-found-page{max-width:650px;text-align:center;padding:40px 24px;backgrou
 .ui-page.detail-page .back-link:hover { background:#eaf2ff; border-color:#91b7ff; color:var(--ui-primary-hover); }
 
 .article-page.editor-page .back-link { margin-bottom:18px; }
-.ui-page.detail-page .detail-edit-link { margin-top:20px; background:#edf4ff; border-color:#b6cefa; color:var(--ui-primary); }
+.ui-page.detail-page .detail-owner-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+.ui-page.detail-page .detail-edit-link { background:#edf4ff; border-color:#b6cefa; color:var(--ui-primary); }
 .article-page.editor-page .back-link:focus-visible { outline:3px solid #99c0ff; outline-offset:3px; }
 
 /* Phones: tag chips are tapped often, keep them at least 36px high. */

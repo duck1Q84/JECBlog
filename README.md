@@ -18,6 +18,7 @@
 | 管理后台：Dashboard、用户、文章、评论、分类/标签管理 | [基础](docs/admin-foundation.md)、[Dashboard](docs/admin-dashboard.md)、[用户](docs/admin-users.md)、[文章](docs/admin-articles.md)、[评论](docs/admin-comments.md)、[分类/标签](docs/admin-classifications.md) |
 
 各阶段的进度与验证记录见 [PROJECT_STATUS.md](docs/PROJECT_STATUS.md)（最新追记优先，旧记录仅作历史）。
+答辩资料（日语）：[卒業制作概要](docs/defense/overview.md)；真实环境总合确认清单：[manual-walkthrough.md](docs/manual-walkthrough.md)。
 未实现：管理操作审计日志、Refresh Token、注册时的邮箱验证。
 
 ## 技术栈与目录

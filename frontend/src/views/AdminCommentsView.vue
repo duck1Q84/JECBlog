@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import {ref,watch,onBeforeUnmount} from 'vue'
 import {useRoute,useRouter,RouterLink} from 'vue-router'
 import {getAdminComments} from '../api/adminComments'
@@ -7,7 +8,7 @@ import '../assets/admin-users.css'
 const route=useRoute(),router=useRouter(),result=ref(null),loading=ref(false),error=ref('')
 const q=ref(''),author=ref(''),article=ref(''),status=ref('');let generation=0
 const labels={VISIBLE:'表示中',HIDDEN:'非表示',DELETED:'削除済み'}
-const date=v=>new Date(v+'Z').toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})
+const date = jstDateTime
 async function load(){const n=++generation;loading.value=true;error.value='';result.value=null;q.value=String(route.query.q||'');author.value=String(route.query.author||'');article.value=String(route.query.article||'');status.value=String(route.query.status||'');try{const r=await getAdminComments({q:q.value||undefined,author:author.value||undefined,article:article.value||undefined,status:status.value||undefined,page:route.query.page||0,size:10});if(n===generation)result.value=r}catch(e){if(n===generation)error.value=errorMessage(e)}finally{if(n===generation)loading.value=false}}
 function search(){const query={};for(const [k,v] of Object.entries({q:q.value,author:author.value,article:article.value,status:status.value}))if(v.trim())query[k]=v.trim();router.push({query})}
 function page(n){router.push({query:{...route.query,page:n}})}

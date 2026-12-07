@@ -2,11 +2,11 @@
 import { jstDateTime } from '../dateFormat'
 import UiIcon from '../components/UiIcon.vue'
 import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { getMyArticles } from '../api/user'
 import { errorMessage } from '../api/client'
-const auth = useAuthStore()
+const auth = useAuthStore(), route = useRoute()
 const loading = ref(true), error = ref(''), avatarFailed = ref(false)
 const result = ref({ content: [], page: 0, totalPages: 0 })
 const formatDate = jstDateTime
@@ -23,6 +23,7 @@ onMounted(() => load())
 </script>
 <template>
   <main class="ui-page mypage"><h1>マイページ</h1>
+    <p v-if="route.query.deleted === '1'" class="success" role="status">記事を削除しました。</p>
     <p v-if="loading" role="status">読み込み中…</p>
     <div v-else-if="error" role="alert">{{ error }} <button @click="load(result.page)">再試行</button></div>
     <div v-else-if="auth.user" class="mypage-layout">

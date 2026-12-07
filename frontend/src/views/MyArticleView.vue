@@ -18,6 +18,7 @@ import { isSafeImageUrl } from '../imageUrl'
 import ImageUploadButton from '../components/ImageUploadButton.vue'
 import ArticleLike from '../components/ArticleLike.vue'
 import ArticleComments from '../components/ArticleComments.vue'
+import ArticleDeleteButton from '../components/ArticleDeleteButton.vue'
 const route = useRoute(), router = useRouter(), auth = useAuthStore()
 const editing = computed(() => Boolean(route.meta.edit || route.meta.create))
 const article = ref(null), categories = ref([]), tags = ref([])
@@ -48,6 +49,8 @@ async function load() {
   loading.value = true; error.value = ''; article.value = null; ready.value = false; preview.value = false
   try {
     if (editing.value) { await auth.loadProfile(); editorUserId = auth.user.id }
+    // Owner actions on the detail page need the current user even if comments fail to load.
+    else if (auth.isAuthenticated && !auth.user) auth.loadProfile().catch(() => {})
     const value = route.meta.create ? null : await getArticle(route.params.id)
     if (current !== generation) return
     if (route.meta.edit && String(value.author.id) !== String(auth.user.id)) {
@@ -191,7 +194,10 @@ watch(() => route.fullPath, load, { immediate: true })
         <ArticleLike :key="'likes-' + article.id" :article-id="article.id"/>
         <p><a href="#article-comments">コメント ↓</a></p>
         <ArticleComments :key="'comments-' + article.id" :article-id="article.id"/>
-        <RouterLink class="detail-edit-link" v-if="String(article.author.id) === String(auth.user?.id)" :to="'/articles/' + article.id + '/edit'">記事を編集</RouterLink>
+        <div v-if="String(article.author.id) === String(auth.user?.id)" class="detail-owner-actions">
+          <RouterLink class="detail-edit-link" :to="'/articles/' + article.id + '/edit'">記事を編集</RouterLink>
+          <ArticleDeleteButton :article-id="article.id" :title="article.title" @deleted="router.replace({ name: 'mypage', query: { deleted: '1' } })"/>
+        </div>
       </article>
     </template>
   </main>

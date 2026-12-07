@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 // Shared create/edit form for categories and tags (the wireframe uses one form for both).
 import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
@@ -14,7 +15,7 @@ const isNew = computed(() => !route.params.id)
 const item = ref(null), form = reactive({ name: '', slug: '', description: '' }), errors = ref({})
 const loading = ref(false), busy = ref(false), error = ref(''), success = ref(''), dialog = ref(null)
 let generation = 0, slugTouched = false
-const date = v => new Date(v + 'Z').toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
+const date = jstDateTime
 const slugChanged = computed(() => item.value && form.slug.trim() !== item.value.slug)
 // The その他 category receives articles of deleted categories: no delete, no rename.
 const isFallback = computed(() => kind.value === 'category' && !!item.value?.fallback)

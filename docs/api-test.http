@@ -9,6 +9,6 @@ Content-Type: application/json
 
 {"email":"{{email}}","password":"{{password}}"}
 
-### Protected API Test
-GET {{baseUrl}}/api/test/protected
+### Protected API Test (current user profile)
+GET {{baseUrl}}/api/users/me
 Authorization: Bearer {{login.response.body.$.accessToken}}

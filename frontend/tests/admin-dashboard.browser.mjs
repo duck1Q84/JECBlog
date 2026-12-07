@@ -101,7 +101,7 @@ try {
   assert.ok(await evaluate("document.querySelector('[data-stat=totalUsers]').innerText.includes('23')"))
   assert.ok(await evaluate("document.querySelector('.recent-articles').innerText.includes('管理画面のテスト記事')"))
   assert.ok(await evaluate("document.querySelector('.recent-users').innerText.includes('管理者')"))
-  assert.ok(await evaluate("document.querySelector('.recent-articles time').innerText.includes('9:00:00')"),'explicit JST display')
+  assert.ok(await evaluate("document.querySelector('.recent-articles time').innerText.includes('09:00')"),'explicit JST display')
   assert.equal(await evaluate("document.querySelectorAll('.admin-navigation button:disabled').length"),0)
   assert.equal(await evaluate("[...document.querySelectorAll('.admin-navigation a')].filter(a=>['/admin/categories','/admin/tags'].includes(a.getAttribute('href'))).length"),2)
   assert.equal(await evaluate("document.querySelector('.dashboard-link').getAttribute('aria-current')"),'page')

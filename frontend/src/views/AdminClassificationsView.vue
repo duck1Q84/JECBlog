@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 // Shared list page for /admin/categories and /admin/tags; route meta.classification selects the kind.
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
@@ -12,7 +13,7 @@ const kind = computed(() => route.meta.classification)
 const label = computed(() => classificationKinds[kind.value] ?? classificationKinds.category)
 const result = ref(null), loading = ref(false), error = ref(''), notice = ref(''), q = ref('')
 let generation = 0
-const date = v => new Date(v + 'Z').toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
+const date = jstDateTime
 
 // A one-time message passed through history state (e.g. after deleting a tag).
 function takeNotice() {

@@ -109,5 +109,5 @@ GET {{baseUrl}}/api/admin/dashboard
 Authorization: Bearer {{loginAdmin.response.body.accessToken}}
 
 ### 確認：ADMIN権限
-GET {{baseUrl}}/api/admin/test
+GET {{baseUrl}}/api/admin/dashboard
 Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}

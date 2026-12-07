@@ -58,22 +58,23 @@ class LoginIntegrationTests {
 
     @Test
     void protectedTestEndpointReturnsAuthenticatedAfterLogin() throws Exception {
-        mvc.perform(get("/api/test/protected").header(HttpHeaders.AUTHORIZATION, "Bearer " + login()))
+        mvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + login()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(content().json("{\"message\":\"authenticated\"}", true));
+                .andExpect(jsonPath("$.id").value(userId))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
     }
 
     @Test
     void protectedTestEndpointRejectsMissingToken() throws Exception {
-        mvc.perform(get("/api/test/protected"))
+        mvc.perform(get("/api/users/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 
     @Test
     void protectedTestEndpointRejectsInvalidToken() throws Exception {
-        mvc.perform(get("/api/test/protected").header(HttpHeaders.AUTHORIZATION, "Bearer invalid"))
+        mvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer invalid"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }

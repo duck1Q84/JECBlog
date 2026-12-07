@@ -1,5 +1,6 @@
 import client from './client'
 export const getArticle = (id) => client.get('/articles/' + encodeURIComponent(id)).then(r => r.data)
+export const deleteArticle = (id) => client.delete('/articles/' + encodeURIComponent(id))
 export const updateArticle = (id, data) => client.put('/articles/' + encodeURIComponent(id), data).then(r => r.data)
 export const searchPublicArticles = (state) => {
   const params = new URLSearchParams({ publicOnly: 'true', sort: state.sort, page: String(state.page), size: '10' })

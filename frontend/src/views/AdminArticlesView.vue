@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import { ref, watch, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute,useRouter,RouterLink } from 'vue-router'
 import { getAdminArticles, getAdminArticleCategories } from '../api/adminArticles'
@@ -7,7 +8,7 @@ import { DELETED, readArticleFilters, articleListParams, articleFilterQuery } fr
 import '../assets/admin-users.css'
 const route=useRoute(),router=useRouter(),result=ref(null),loading=ref(false),error=ref(''),categories=ref([]),categoryError=ref('')
 const q=ref(''),status=ref(''),categoryId=ref(''),sort=ref('newest');let generation=0
-const date=v=>new Date(v+'Z').toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})
+const date = jstDateTime
 const showingDeleted=ref(false)
 async function load(){const n=++generation;loading.value=true;error.value='';result.value=null;const f=readArticleFilters(route.query);q.value=f.q;status.value=f.status;categoryId.value=f.categoryId;sort.value=f.sort;showingDeleted.value=f.status===DELETED;try{const r=await getAdminArticles(articleListParams(f));if(n===generation)result.value=r}catch(e){if(n===generation)error.value=errorMessage(e)}finally{if(n===generation)loading.value=false}}
 async function loadCategories(){categoryError.value='';try{categories.value=await getAdminArticleCategories()}catch(e){categoryError.value=errorMessage(e)}}

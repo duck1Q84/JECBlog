@@ -15,15 +15,6 @@ export function rankingQuery(period) {
 }
 // JST calendar date, shared with the other pages.
 export { jstDate } from './dateFormat.js'
+export { plainExcerpt } from './markdownText.js'
 
 // Short plain-text summary of Markdown source for list display.
-export function plainExcerpt(markdown, length = 110) {
-  const text = String(markdown ?? '')
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
-    .replace(/[*_`~]/g, '')
-    .replace(/\s+/g, ' ').trim()
-  return text.length > length ? text.slice(0, length) + '…' : text
-}

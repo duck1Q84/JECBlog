@@ -1,8 +1,24 @@
 # JECBlog プロジェクト進捗・コードレビュー報告
 
-## 最新追記：パスワード再設定（メールのリンク）（2026年12月7日）
+## 最新追記：整体の仕上げ（2026年12月7日）
 
-この追記を過去記録より優先する。開始時 HEAD c499ee6（画像アップロード、push済み）。本段階は未コミット。
+この追記を過去記録より優先する。開始時 HEAD 5850048（パスワード再設定、push済み・利用者が実 Gmail SMTP で確認済み）。本段階は未コミット。
+全体を見直し、残っていた不足を修正し、総合確認と発表用の資料を用意した。API・DB 変更なし（移行不要）。
+
+| 項目 | 状態 | 内容 |
+| --- | --- | --- |
+| 自分の記事の削除 | 実装・模擬API検証済み | 記事詳細（本人のみ）に「削除」と確認ダイアログ。削除後はマイページへ移動し完了表示。API は既存の DELETE /api/articles/{id} |
+| TOP の抜粋 | 修正・模擬API検証済み | Markdown の記号がそのまま表示されていた。`src/markdownText.js` の plainExcerpt に統一 |
+| 管理画面の日時 | 修正・模擬API検証済み | 9画面の toLocaleString を jstDateTime（2026/12/07 09:30、日本時間）に統一 |
+| 総合確認 | **利用者が実環境で実施** | [manual-walkthrough.md](manual-walkthrough.md)（役割ごと・権限の境界・スマートフォン） |
+| 検証専用API | 削除 | 本番コードの GET /api/test/protected・/api/admin/test を削除。テストは実 API（/api/users/me、/api/admin/dashboard）で同じ権限境界を確認 |
+| 発表資料 | 作成済み | [defense/overview.md](defense/overview.md)（概要・構成・ER図・セキュリティ・テスト）、スライドは claude.ai の Slides で作成 |
+
+検証結果：backend 全214件成功、frontend build成功、単元26件成功、Edgeブラウザー12スイート成功。
+
+## 記録：パスワード再設定（メールのリンク）（2026年12月7日）
+
+開始時 HEAD c499ee6。5850048 でコミット・push済み。利用者が実 Gmail SMTP で送信・再設定を確認済み。016 は実行済み。
 
 | 機能 | 状態 | 内容 |
 | --- | --- | --- |

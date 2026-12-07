@@ -3,7 +3,7 @@
 @baseUrl = http://localhost:8080
 
 ### Guest -> 401 UNAUTHORIZED
-GET {{baseUrl}}/api/admin/test
+GET {{baseUrl}}/api/admin/dashboard
 
 ### Existing ordinary USER login
 # @name loginUser
@@ -19,7 +19,7 @@ Content-Type: application/json
 }
 
 ### USER -> 403 FORBIDDEN
-GET {{baseUrl}}/api/admin/test
+GET {{baseUrl}}/api/admin/dashboard
 Authorization: Bearer {{loginUser.response.body.$.accessToken}}
 
 ### Re-login AFTER manually reviewing/executing 010 then 011 for the chosen existing account.
@@ -29,8 +29,8 @@ Content-Type: application/json
 
 
 
-### ADMIN -> 200 {"message":"admin authenticated"}
-GET {{baseUrl}}/api/admin/test
+### ADMIN -> 200 (dashboard statistics)
+GET {{baseUrl}}/api/admin/dashboard
 Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
 
 ### ADMIN retains profile access; no passwordHash in response
@@ -39,9 +39,9 @@ Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
 
 ### After manually revoking THIS administrator using 011 (ADMIN -> USER): old token -> 401.
 # Do NOT re-run loginAdmin before this check.
-GET {{baseUrl}}/api/admin/test
+GET {{baseUrl}}/api/admin/dashboard
 Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
 
 ### Invalid token -> 401; deliberately not a real JWT
-GET {{baseUrl}}/api/admin/test
+GET {{baseUrl}}/api/admin/dashboard
 Authorization: Bearer invalid-test-token

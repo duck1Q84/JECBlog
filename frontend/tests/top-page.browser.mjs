@@ -15,7 +15,7 @@ const categories = [{ id: 1, name: 'バックエンド', slug: 'backend' }, { id
 const tags = [{ id: 1, name: 'Java', slug: 'java' }, { id: 2, name: 'SpringBoot', slug: 'springboot' },
   ...Array.from({ length: 38 }, (_, i) => ({ id: i + 3, name: 'Tag ' + i, slug: 'tag-' + i }))]
 const articles = Array.from({ length: 13 }, (_, i) => ({
-  id: i + 1, title: 'Spring BootでJWT認証を実装する方法 ' + (i + 1), content: 'JWT sample body',
+  id: i + 1, title: 'Spring BootでJWT認証を実装する方法 ' + (i + 1), content: i === 12 ? '# Heading\n\n**JWT** sample `body`' : 'JWT sample body',
   status: 'PUBLISHED', author: { id: 1, displayName: 'Alice' },
   category: categories[i % 2], tags: i % 3 ? tags.slice(0, 2) : tags.slice(0, 1),
   createdAt: '2026-10-22T10:00:00', updatedAt: '2026-10-22T10:00:00',
@@ -106,6 +106,8 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 1340, height: 900, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: origin })
   await ready()
+  // Card excerpts are plain text, not raw Markdown.
+  assert.equal(await evaluate("document.querySelector('.article-excerpt').textContent"), 'Heading JWT sample body')
   assert.equal(await evaluate("document.querySelectorAll('.article-card').length"), 10)
   assert.ok(await evaluate("document.body.innerText.includes('検索結果：13件')"))
   await until(()=>evaluate('document.querySelector(".thumbnail img")?.naturalWidth > 0'),'top thumbnail');

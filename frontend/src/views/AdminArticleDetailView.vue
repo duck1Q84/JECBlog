@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import {ref,watch,onBeforeUnmount,nextTick} from 'vue'
 import {useRoute,RouterLink} from 'vue-router'
 import {getAdminArticle,setAdminArticleStatus,deleteAdminArticle} from '../api/adminArticles'
@@ -7,7 +8,7 @@ import MarkdownContent from '../components/MarkdownContent.vue'
 import ArticleThumbnail from '../components/ArticleThumbnail.vue'
 import '../assets/admin-users.css'
 const route=useRoute(),article=ref(null),loading=ref(false),busy=ref(false),error=ref(''),success=ref(''),dialog=ref(null),action=ref('');let generation=0
-const date=v=>new Date(v+'Z').toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})
+const date = jstDateTime
 async function load(){const n=++generation;loading.value=true;error.value='';article.value=null;try{const r=await getAdminArticle(route.params.id);if(n===generation)article.value=r}catch(e){if(n===generation)error.value=errorMessage(e)}finally{if(n===generation)loading.value=false}}
 async function ask(kind){action.value=kind;await nextTick();dialog.value.showModal()}
 function cancel(){if(!busy.value)dialog.value.close()}

@@ -56,7 +56,7 @@ class AdminUserIntegrationTests {
   mvc.perform(get("/api/users/me").header("Authorization","Bearer "+userToken)).andExpect(status().isUnauthorized());
   String elevated=jwt.issue(users.findById(ordinary.getId()).orElseThrow());
   patchUser(adminToken,ordinary.getId(),"role","USER").andExpect(status().isOk());
-  mvc.perform(get("/api/admin/test").header("Authorization","Bearer "+elevated)).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/admin/dashboard").header("Authorization","Bearer "+elevated)).andExpect(status().isUnauthorized());
   mvc.perform(get("/api/users/me").header("Authorization","Bearer "+userToken)).andExpect(status().isUnauthorized());
  }
  @Test void selfAndLastAdminProtected()throws Exception{

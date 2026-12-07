@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import {ref,watch,onBeforeUnmount,nextTick} from 'vue'
 import {useRoute,useRouter,RouterLink} from 'vue-router'
 import {getAdminComment,setCommentVisibility} from '../api/adminComments'
@@ -6,7 +7,7 @@ import {errorMessage} from '../api/client'
 import '../assets/admin-users.css'
 const route=useRoute(),router=useRouter(),detail=ref(null),loading=ref(false),busy=ref(false),error=ref(''),success=ref(''),dialog=ref(null),targetHidden=ref(false);let generation=0
 const labels={VISIBLE:'表示中',HIDDEN:'非表示',DELETED:'削除済み'}
-const date=v=>new Date(v+'Z').toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})
+const date = jstDateTime
 async function load(){const n=++generation;loading.value=true;error.value='';detail.value=null;try{const r=await getAdminComment(route.params.id,{replyPage:route.query.replyPage||0});if(n===generation)detail.value=r}catch(e){if(n===generation)error.value=errorMessage(e)}finally{if(n===generation)loading.value=false}}
 async function ask(){targetHidden.value=detail.value.comment.status==='VISIBLE';await nextTick();dialog.value.showModal()}
 function cancel(){if(!busy.value)dialog.value.close()}

@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import { ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { getAdminUsers } from '../api/adminUsers'
@@ -6,7 +7,7 @@ import { errorMessage } from '../api/client'
 import '../assets/admin-users.css'
 const route=useRoute(), router=useRouter(), q=ref(''), role=ref(''), enabled=ref(''), result=ref(null), loading=ref(false), error=ref('')
 let generation=0
-const date=v=>new Date(v+'Z').toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})
+const date = jstDateTime
 async function load() {
   const current=++generation; loading.value=true; error.value=''; result.value=null
   q.value=String(route.query.q||''); role.value=String(route.query.role||''); enabled.value=String(route.query.enabled||'')

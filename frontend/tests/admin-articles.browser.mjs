@@ -124,7 +124,7 @@ try {
   await until(()=>evaluate("location.search.includes('status=DELETED') && document.body.innerText.includes('1 件の削除済み記事')"),'deleted list')
   assert.equal(queries.at(-1).deleted,'true');assert.equal(queries.at(-1).status,undefined);assert.equal(queries.at(-1).sort,'deleted')
   const deletedItem=await evaluate("document.querySelector('.admin-user-list li').innerText")
-  for(const part of ['記事1','管理者による削除済み','削除前：公開中','削除：2026/11/30 10:00:00 JST'])assert.ok(deletedItem.includes(part),part)
+  for(const part of ['記事1','管理者による削除済み','削除前：公開中','削除：2026/11/30 10:00 JST'])assert.ok(deletedItem.includes(part),part)
   assert.equal(await evaluate("document.querySelector('.admin-user-list li a').getAttribute('href')"),'/admin/articles/1')
   for(const width of [1440,1280,768,390]){await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'),'deleted overflow '+width);await screenshot('deleted-'+width)}
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false})

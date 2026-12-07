@@ -57,7 +57,7 @@ class AdminSecurityIntegrationTests {
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
     }
     @Test void guestIs401AndUserIs403AcrossAdminPrefix() throws Exception {
-        for (String path : new String[]{"/api/admin/test", "/api/admin/future/users", "/api/admin"}) {
+        for (String path : new String[]{"/api/admin/dashboard", "/api/admin/future/users", "/api/admin"}) {
             mvc.perform(get(path)).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
             mvc.perform(get(path).header("Authorization", "Bearer " + token))
                     .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
@@ -65,8 +65,8 @@ class AdminSecurityIntegrationTests {
     }
     @Test void adminLoginHasAdminRoleAndCanAccessProbeAndProfile() throws Exception {
         role("ADMIN"); String admin = login();
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + admin))
-                .andExpect(status().isOk()).andExpect(content().json("{\"message\":\"admin authenticated\"}", true));
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.passwordHash").doesNotExist());
         mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("ADMIN"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
@@ -84,21 +84,21 @@ class AdminSecurityIntegrationTests {
         mvc.perform(put("/api/users/me").header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of("displayName", "Changed", "role", "ADMIN"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("USER"));
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
     }
     @Test void promotionInvalidatesOldUserTokenUntilLogin() throws Exception {
         role("ADMIN");
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + login())).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + login())).andExpect(status().isOk());
     }
     @Test void demotionImmediatelyInvalidatesOldAdminToken() throws Exception {
         role("ADMIN"); String admin = login(); role("USER");
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + admin)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + login())).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + admin)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + login())).andExpect(status().isForbidden());
     }
     @Test void signedAdminClaimDoesNotOverrideDatabaseUserRole() throws Exception {
         String forged = signed("ADMIN", Instant.now(), Instant.now().plusSeconds(600), user.getEmail(), user.getId().toString());
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + forged)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + forged)).andExpect(status().isUnauthorized());
     }
     @Test void tamperedPayloadIsRejected() throws Exception {
         String[] pieces = token.split("\\.");
@@ -106,21 +106,21 @@ class AdminSecurityIntegrationTests {
                 .replace("USER", "ADMIN");
         String tampered = pieces[0] + "." + java.util.Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)) + "." + pieces[2];
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + tampered)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + tampered)).andExpect(status().isUnauthorized());
     }
     @Test void expiredAdminTokenIsRejected() throws Exception {
         role("ADMIN");
         String expired = signed("ADMIN", Instant.now().minusSeconds(600), Instant.now().minusSeconds(60), user.getEmail(), user.getId().toString());
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + expired)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + expired)).andExpect(status().isUnauthorized());
     }
     @Test void deletedAccountCannotUseOldAdminToken() throws Exception {
         role("ADMIN"); String admin = login(); users.deleteById(user.getId());
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + admin)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + admin)).andExpect(status().isUnauthorized());
     }
     @Test void identityClaimsMustMatchExistingUser() throws Exception {
         role("ADMIN");
         String mismatch = signed("ADMIN", Instant.now(), Instant.now().plusSeconds(600), "different@example.test", user.getId().toString());
-        mvc.perform(get("/api/admin/test").header("Authorization", "Bearer " + mismatch)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + mismatch)).andExpect(status().isUnauthorized());
     }
     @Test void adminRetainsCreationButDoesNotBypassArticleOwnership() throws Exception {
         role("ADMIN"); String admin = login();

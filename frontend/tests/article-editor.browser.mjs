@@ -13,7 +13,7 @@ const artifacts = resolve(root, '../backend/target/article-editor-browser')
 await mkdir(artifacts, { recursive: true })
 const categories=[{id:7,name:'Backend',slug:'backend'},{id:8,name:'Frontend',slug:'frontend'}], tags=[{id:9,name:'Java',slug:'java'},{id:10,name:'Vue',slug:'vue'}];
 let stored={id:42,title:'Existing',content:'# Existing',status:'PUBLISHED',author:{id:1,displayName:'Alice'},category:categories[0],tags:[tags[0]],createdAt:'2026-11-09',updatedAt:'2026-11-09'};
-let writes=[], uploads=[], failUpload=false, failSave=false, expired=false, emptyClassifications=false, failClassifications=false, failTagCreate=false, tagReads=0, tagWrites=0;
+let writes=[], uploads=[], deletes=[], failDelete=false, failUpload=false, failSave=false, expired=false, emptyClassifications=false, failClassifications=false, failTagCreate=false, tagReads=0, tagWrites=0;
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
   res.setHeader('Cache-Control', 'no-store')
@@ -46,6 +46,12 @@ const server = createServer(async (req, res) => {
     if(url.pathname==='/api/users/me')return json({id:1,displayName:'Alice',role:'USER'});
     if(url.pathname==='/api/auth/login')return json({accessToken:'fixture-token',user:{id:1,displayName:'Alice'}});
     if(url.pathname==='/api/articles/search')return json({content:[],totalElements:0,totalPages:0,page:0,size:10});
+    if(url.pathname==='/api/users/me/articles')return json({content:[],page:0,totalPages:0,totalElements:0});
+    if(req.method==='DELETE'){
+      deletes.push({path:url.pathname,auth:req.headers.authorization});
+      if(failDelete)return json({message:'PRIVATE_DELETE_ERROR'},500);
+      res.statusCode=204;return res.end();
+    }
     if(req.method==='POST'||req.method==='PUT'){
       if(expired)return json({message:'Session expired'},401);
       if(failSave)return json({message:'Test save failure'},500);
@@ -203,6 +209,24 @@ try {
   await until(()=>evaluate('location.pathname==="/articles/42"'),'uploaded cover saved');
   assert.equal(writes.at(-1).coverImageUrl,uploaded);
   await until(()=>evaluate('document.querySelector(".article-detail .article-thumbnail img")?.naturalWidth > 0'),'uploaded cover on detail');
+  // Owner-only delete with confirmation; cancel and failure keep the article.
+  await navigate('/articles/99');await until(()=>evaluate('document.querySelector("article h1")?.textContent==="Updated"'),'other author article');
+  assert.equal(await evaluate('!!document.querySelector("[data-testid=article-delete]")'),false);
+  await navigate('/articles/42');await until(()=>evaluate('!!document.querySelector("[data-testid=article-delete]")'),'owner delete button');
+  await click('document.querySelector("[data-testid=article-delete]")');
+  await until(()=>evaluate('document.querySelector(".article-delete-dialog")?.open'),'delete dialog');
+  assert.ok((await evaluate('document.querySelector(".article-delete-dialog").textContent')).includes('元に戻せません'));
+  await click('[...document.querySelectorAll(".article-delete-dialog button")].find(b=>b.textContent==="キャンセル")');
+  assert.equal(await evaluate('document.querySelector(".article-delete-dialog").open'),false);assert.equal(deletes.length,0);
+  await click('document.querySelector("[data-testid=article-delete]")');
+  failDelete=true;await click('document.querySelector("[data-testid=article-delete-confirm]")');
+  await until(()=>evaluate('document.querySelector(".article-delete-dialog [role=alert]")?.textContent.includes("処理に失敗")'),'delete failure');
+  assert.equal(await evaluate('location.pathname'),'/articles/42');
+  assert.equal(await evaluate('document.body.textContent.includes("PRIVATE_DELETE_ERROR")'),false);
+  await screenshot('delete-dialog');
+  failDelete=false;await click('document.querySelector("[data-testid=article-delete-confirm]")');
+  await until(()=>evaluate('location.pathname==="/mypage" && document.querySelector("main [role=status].success")?.textContent==="記事を削除しました。"'),'deleted redirect');
+  assert.equal(deletes.length,2);assert.equal(deletes.at(-1).path,'/api/articles/42');assert.equal(deletes.at(-1).auth,'Bearer fixture-token');
   emptyClassifications=true;await navigate('/articles/new');await editor();
   assert.ok(await evaluate('!!document.querySelector(".empty-categories") && !!document.querySelector(".empty-tags")'));
   emptyClassifications=false;failClassifications=true;await navigate('/articles/new');await editor();
@@ -270,7 +294,7 @@ try {
   assert.ok(await evaluate('document.querySelector("[data-testid=publish]").getBoundingClientRect().bottom <= innerHeight'));
   assert.ok(await evaluate('document.querySelector(".editor-sidebar").getBoundingClientRect().top >= document.querySelector(".editor-main").getBoundingClientRect().bottom'));
   assert.equal(errors.length,0,JSON.stringify(errors));
-  console.log('PASS: editor guards, API classifications, validation, Markdown/XSS, draft, publish/edit, failure retention, owner protection, guest visibility, unsaved guard, session recovery, cover upload, mobile. Fixture APIs only.');
+  console.log('PASS: editor guards, API classifications, validation, Markdown/XSS, draft, publish/edit, failure retention, owner protection, guest visibility, unsaved guard, session recovery, cover upload, owner delete, mobile. Fixture APIs only.');
 } finally {
   if (ws?.readyState === 1) { ws.send(JSON.stringify({ id: ++sequence, method: 'Browser.close' })); ws.close() }
   browser.kill()

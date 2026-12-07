@@ -6,6 +6,7 @@ import { searchPublicArticles } from '../api/article'
 import { getCategories, getTags } from '../api/classification'
 import { readTopQuery, changeTopQuery } from '../topPageState'
 import { jstDate } from '../dateFormat'
+import { plainExcerpt } from '../markdownText'
 const route = useRoute(), router = useRouter()
 const state = computed(() => readTopQuery(route.query))
 const categories = ref([]), tags = ref([]), facetsLoading = ref(true), facetsError = ref('')
@@ -95,7 +96,7 @@ onBeforeUnmount(() => { requestId++ })
             <div class="card-body">
               <h3><RouterLink :to="'/articles/' + article.id">{{ article.title }}</RouterLink></h3>
               <p class="metadata">カテゴリ：{{ article.category?.name ?? '未分類' }} | 投稿者：{{ article.author.displayName }} | 作成日：<time :datetime="article.createdAt">{{ date(article.createdAt) }}</time></p>
-              <p v-if="article.content" class="article-excerpt">{{ article.content.slice(0, 180) }}</p>
+              <p v-if="article.content" class="article-excerpt">{{ plainExcerpt(article.content, 180) }}</p>
               <div class="card-tags"><button v-for="tag in article.tags" :key="tag.id" :aria-pressed="state.tags.includes(tag.slug)" @click="toggleTag(tag.slug)">#{{ tag.name }}</button></div>
             </div>
           </article>

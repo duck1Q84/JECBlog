@@ -1,4 +1,5 @@
 <script setup>
+import { jstDateTime } from '../dateFormat'
 import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -8,7 +9,7 @@ import { isSafeImageUrl } from '../imageUrl'
 import '../assets/admin-users.css'
 const route=useRoute(), auth=useAuthStore(), user=ref(null), loading=ref(false), busy=ref(false), error=ref(''), success=ref(''), action=ref(null), dialog=ref(null), avatarFailed=ref(false)
 let generation=0
-const date=v=>new Date(v+'Z').toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})
+const date = jstDateTime
 const safeImage=v=>v&&isSafeImageUrl(v)?v:null
 async function load(){const n=++generation;loading.value=true;error.value='';user.value=null;avatarFailed.value=false;try{const data=await getAdminUser(route.params.id);if(n===generation)user.value=data}catch(e){if(n===generation)error.value=errorMessage(e)}finally{if(n===generation)loading.value=false}}
 async function ask(kind){action.value=kind;success.value='';await nextTick();dialog.value.showModal()}

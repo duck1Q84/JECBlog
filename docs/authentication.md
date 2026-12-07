@@ -113,20 +113,16 @@ $headers = @{ Authorization = "Bearer $($login.accessToken)" }
 $login.user
 ```
 
-使用受保护测试接口 `GET /api/test/protected` 验证 JWT。接口没有业务逻辑，也不读写数据库。
-携带有效 Token 返回 200：
-
-```json
-{ "message": "authenticated" }
-```
+使用需要登录的 `GET /api/users/me`（当前用户资料）验证 JWT。携带有效 Token 返回 200 和自己的资料（不含密码哈希）。
+（旧的测试专用接口 `/api/test/protected` 已于 2026年12月7日删除。）
 
 ```powershell
-# 登录后，使用上面获得的 $headers，预期返回 authenticated
-Invoke-RestMethod -Method Get -Uri 'http://localhost:8080/api/test/protected' -Headers $headers
+# 登录后，使用上面获得的 $headers，预期返回自己的资料
+Invoke-RestMethod -Method Get -Uri 'http://localhost:8080/api/users/me' -Headers $headers
 
 # 未带 Token，预期 401
 try {
-    Invoke-WebRequest -UseBasicParsing -Method Get -Uri 'http://localhost:8080/api/test/protected'
+    Invoke-WebRequest -UseBasicParsing -Method Get -Uri 'http://localhost:8080/api/users/me'
 } catch {
     [int]$_.Exception.Response.StatusCode
 }
@@ -134,7 +130,7 @@ try {
 # 无效 Token，预期 401
 try {
     Invoke-WebRequest -UseBasicParsing -Method Get `
-        -Uri 'http://localhost:8080/api/test/protected' `
+        -Uri 'http://localhost:8080/api/users/me' `
         -Headers @{ Authorization = 'Bearer invalid' }
 } catch {
     [int]$_.Exception.Response.StatusCode
@@ -146,7 +142,7 @@ try {
 完成后恢复 3600。不要把 Token 上传到第三方解析网站。
 
 Postman：发送 JSON 登录请求，在后续请求的 Authorization 页选择 Bearer Token，粘贴 accessToken。
-使用 GET `/api/test/protected`：有效 Token 返回 200 和 authenticated；无 Token 或无效 Token 返回 401。
+使用 GET `/api/users/me`：有效 Token 返回 200 和自己的资料；无 Token 或无效 Token 返回 401。
 
 ## 自动化测试
 

@@ -12,6 +12,7 @@
 | TOP：关键词 / 分类 / 多标签筛选、新着・人気顺 | [TOP 页面](docs/top-page.md)、[搜索](docs/search.md) |
 | 人気记事ランキング（週間・月間・全期間 上位10件） | [Ranking](docs/ranking.md) |
 | Profile / MyPage | [Profile / MyPage](docs/profile-mypage.md) |
+| 图片上传（头像、文章封面；存数据库） | [画像アップロード](docs/images.md) |
 | 点赞、评论与回复 | [点赞](docs/likes.md)、[评论](docs/comments.md)、[互动 UI](docs/article-interactions.md) |
 | 管理后台：Dashboard、用户、文章、评论、分类/标签管理 | [基础](docs/admin-foundation.md)、[Dashboard](docs/admin-dashboard.md)、[用户](docs/admin-users.md)、[文章](docs/admin-articles.md)、[评论](docs/admin-comments.md)、[分类/标签](docs/admin-classifications.md) |
 
@@ -64,7 +65,7 @@ Spring Boot 不自动读取 `.env` 文件。HTTP 端口默认 `8080`，可通过
 配置为 `spring.jpa.hibernate.ddl-auto=validate`：Hibernate 只校验映射，不创建或修改表。
 
 - 新数据库的初始化步骤见 [SQLSERVER_INITIALIZATION.md](docs/SQLSERVER_INITIALIZATION.md)。
-- 表结构变更以 `docs/sql/` 下的编号脚本提供，由人工审核后在 SSMS 中手动执行，不自动执行。当前学校数据库已应用到 014。
+- 表结构变更以 `docs/sql/` 下的编号脚本提供，由人工审核后在 SSMS 中手动执行，不自动执行。当前学校数据库已应用到 014；`015_add_images.sql`（图片上传）需在启动新版后端前手动执行。
 - 新版后端依赖对应的列，启动前先确认所需迁移已执行；已有数据库不要重跑全部初始化脚本。
 - 学校数据库禁止使用 `create`、`create-drop`、`update` 或删除现有表的 SQL；`create-drop` 仅用于隔离的 H2 测试。
 - 所有表、关联表使用 `jecblog_` 前缀，并通过 `@Table`、`@JoinTable` 显式声明。

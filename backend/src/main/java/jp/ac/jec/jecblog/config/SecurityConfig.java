@@ -50,7 +50,8 @@ public class SecurityConfig {
                         .requestMatchers(paths.matcher(HttpMethod.GET, "/api/categories"),
                                 paths.matcher(HttpMethod.GET, "/api/categories/{id}"),
                                 paths.matcher(HttpMethod.GET, "/api/tags"),
-                                paths.matcher(HttpMethod.GET, "/api/tags/{id}")).permitAll()
+                                paths.matcher(HttpMethod.GET, "/api/tags/{id}"),
+                                paths.matcher(HttpMethod.GET, "/api/images/{token}")).permitAll()
                         .requestMatchers(paths.matcher(HttpMethod.POST, "/api/tags")).authenticated()
                         .requestMatchers(paths.matcher("/api/categories"), paths.matcher("/api/categories/**"),
                                 paths.matcher("/api/tags"), paths.matcher("/api/tags/**")).denyAll()

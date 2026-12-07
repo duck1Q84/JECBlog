@@ -19,13 +19,7 @@ public record ArticleRequest(
     @AssertTrue(message = "Invalid image URL")
     @com.fasterxml.jackson.annotation.JsonIgnore
     public boolean isCoverImageUrlValid() {
-        if (coverImageUrl == null) return true;
-        try {
-            var uri = new java.net.URI(coverImageUrl);
-            return ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
-                    && uri.getHost() != null && uri.getUserInfo() == null
-                    && !coverImageUrl.contains("\\");
-        } catch (java.net.URISyntaxException e) { return false; }
+        return jp.ac.jec.jecblog.validation.ImageUrls.isAllowed(coverImageUrl);
     }
 
     @Override

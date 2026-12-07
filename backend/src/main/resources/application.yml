@@ -5,12 +5,20 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      # Images are limited to 2MB in ImageService; the request limit leaves room for multipart headers.
+      max-file-size: 2MB
+      max-request-size: 3MB
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
 server:
   port: ${SERVER_PORT:8080}
+  tomcat:
+    # Read slightly oversized uploads fully so the client receives a 413 JSON error, not a reset connection.
+    max-swallow-size: 10MB
   error:
     include-message: never
     include-stacktrace: never

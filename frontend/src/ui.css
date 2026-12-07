@@ -68,7 +68,7 @@ main.ui-page.ui-auth{max-width:520px;margin:48px auto;padding:32px;background:wh
 .ui-page .mypage-layout article a{display:inline-block;padding:6px 0;font-size:14px}.ui-page .actions{justify-content:center;margin-top:24px;font-size:13px}
 main.profile-edit-page{max-width:760px}.profile-edit-page form{padding:28px;border:1px solid var(--ui-border);border-radius:var(--ui-radius);background:white;box-shadow:var(--ui-shadow);margin-top:24px}
 .profile-edit-page fieldset{min-width:0;margin:0}.profile-edit-page label:first-child{margin-top:0}.profile-edit-page fieldset>p{color:var(--ui-muted);font-size:13px}
-.profile-edit-page fieldset>button{background:var(--ui-primary);color:white;min-width:130px}.profile-edit-page fieldset>a{font-size:14px;display:inline-flex;align-items:center;min-height:44px;padding:0 12px}
+.profile-edit-page fieldset>p.field-error{color:#b42318}.profile-edit-page fieldset>button{background:var(--ui-primary);color:white;min-width:130px}.profile-edit-page fieldset>a{font-size:14px;display:inline-flex;align-items:center;min-height:44px;padding:0 12px}
 /* Detail only: no effect on the approved editor or Markdown preview. */
 main.ui-page.detail-page{max-width:1000px}.detail-page .article-detail{padding:36px;margin-top:20px;border:1px solid var(--ui-border);border-radius:20px;background:white;box-shadow:var(--ui-shadow);min-width:0}
 .detail-page .article-detail>h1{font-size:clamp(26px,3vw,36px);overflow-wrap:anywhere}.detail-page .article-detail>h1+p{font-size:13px;color:var(--ui-muted);line-height:1.9}

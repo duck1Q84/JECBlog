@@ -13,14 +13,21 @@ const artifacts = resolve(root, '../backend/target/article-editor-browser')
 await mkdir(artifacts, { recursive: true })
 const categories=[{id:7,name:'Backend',slug:'backend'},{id:8,name:'Frontend',slug:'frontend'}], tags=[{id:9,name:'Java',slug:'java'},{id:10,name:'Vue',slug:'vue'}];
 let stored={id:42,title:'Existing',content:'# Existing',status:'PUBLISHED',author:{id:1,displayName:'Alice'},category:categories[0],tags:[tags[0]],createdAt:'2026-11-09',updatedAt:'2026-11-09'};
-let writes=[], failSave=false, expired=false, emptyClassifications=false, failClassifications=false, failTagCreate=false, tagReads=0, tagWrites=0;
+let writes=[], uploads=[], failUpload=false, failSave=false, expired=false, emptyClassifications=false, failClassifications=false, failTagCreate=false, tagReads=0, tagWrites=0;
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
   res.setHeader('Cache-Control', 'no-store')
   if(url.pathname==='/image.png') { res.setHeader('Content-Type','image/png');return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZkAAAAASUVORK5CYII=','base64')); }
+  if(url.pathname==='/api/images/'+'ab'.repeat(16)) { res.setHeader('Content-Type','image/png');return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZkAAAAASUVORK5CYII=','base64')); }
   if(url.pathname.startsWith('/api/')) {
     res.setHeader('Content-Type','application/json');
     const json=(value,status=200)=>{res.statusCode=status;res.end(JSON.stringify(value))};
+    if(url.pathname==='/api/images'&&req.method==='POST'){
+      for await(const chunk of req);
+      uploads.push({auth:req.headers.authorization,type:req.headers['content-type']});
+      if(failUpload)return json({code:'IMAGE_QUOTA_EXCEEDED',message:'PRIVATE_UPLOAD_ERROR'},429);
+      return json({url:'/api/images/'+'ab'.repeat(16),contentType:'image/png',size:68},201);
+    }
     if(url.pathname==='/api/categories')return failClassifications?json({message:'PRIVATE_ERROR'},500):json(emptyClassifications?[]:categories);
     if(url.pathname==='/api/tags') {
       if(req.method==='POST') {
@@ -175,6 +182,27 @@ try {
   await click('document.querySelector("[data-testid=publish]")');
   await until(()=>evaluate('location.pathname==="/articles/42"'),'clear saved');
   assert.equal(writes.at(-1).categoryId,null);assert.deepEqual(writes.at(-1).tagIds,[]);assert.equal(writes.at(-1).coverImageUrl,null);
+  // Cover upload: client-side type check, server rejection, then success fills the URL and is saved.
+  const uploaded='/api/images/'+'ab'.repeat(16), pngFile=join(profile,'cover.png'), textFile=join(profile,'note.txt');
+  await writeFile(pngFile,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZkAAAAASUVORK5CYII=','base64'));await writeFile(textFile,'not an image');
+  const chooseFile=async file=>{const r=await send('Runtime.evaluate',{expression:'document.querySelector("[data-testid=image-file]")'});await send('DOM.setFileInputFiles',{files:[file],objectId:r.result.objectId})};
+  await navigate('/articles/42/edit');await editor();
+  await chooseFile(textFile);
+  await until(()=>evaluate('document.querySelector(".image-upload [role=alert]")?.textContent.includes("JPEG")'),'client type check');
+  assert.equal(uploads.length,0);
+  failUpload=true;await chooseFile(pngFile);
+  await until(()=>evaluate('document.querySelector(".image-upload [role=alert]")?.textContent.includes("30枚まで")'),'server rejection');
+  assert.equal(await evaluate('document.body.textContent.includes("PRIVATE_UPLOAD_ERROR")'),false);
+  assert.equal(await evaluate('document.querySelector("[data-testid=cover-url]").value'),'');
+  failUpload=false;await chooseFile(pngFile);
+  await until(()=>evaluate('document.querySelector("[data-testid=cover-url]").value==='+JSON.stringify(uploaded)),'cover uploaded');
+  assert.equal(await evaluate('!!document.querySelector(".image-upload [role=alert]")'),false);
+  assert.equal(uploads.at(-1).auth,'Bearer fixture-token');assert.match(uploads.at(-1).type,/^multipart\/form-data; boundary=/);
+  await until(()=>evaluate('document.querySelector(".cover-preview img")?.naturalWidth>0'),'uploaded cover preview');
+  await click('document.querySelector("[data-testid=publish]")');
+  await until(()=>evaluate('location.pathname==="/articles/42"'),'uploaded cover saved');
+  assert.equal(writes.at(-1).coverImageUrl,uploaded);
+  await until(()=>evaluate('document.querySelector(".article-detail .article-thumbnail img")?.naturalWidth > 0'),'uploaded cover on detail');
   emptyClassifications=true;await navigate('/articles/new');await editor();
   assert.ok(await evaluate('!!document.querySelector(".empty-categories") && !!document.querySelector(".empty-tags")'));
   emptyClassifications=false;failClassifications=true;await navigate('/articles/new');await editor();
@@ -242,7 +270,7 @@ try {
   assert.ok(await evaluate('document.querySelector("[data-testid=publish]").getBoundingClientRect().bottom <= innerHeight'));
   assert.ok(await evaluate('document.querySelector(".editor-sidebar").getBoundingClientRect().top >= document.querySelector(".editor-main").getBoundingClientRect().bottom'));
   assert.equal(errors.length,0,JSON.stringify(errors));
-  console.log('PASS: editor guards, API classifications, validation, Markdown/XSS, draft, publish/edit, failure retention, owner protection, guest visibility, unsaved guard, session recovery, mobile. Fixture APIs only.');
+  console.log('PASS: editor guards, API classifications, validation, Markdown/XSS, draft, publish/edit, failure retention, owner protection, guest visibility, unsaved guard, session recovery, cover upload, mobile. Fixture APIs only.');
 } finally {
   if (ws?.readyState === 1) { ws.send(JSON.stringify({ id: ++sequence, method: 'Browser.close' })); ws.close() }
   browser.kill()

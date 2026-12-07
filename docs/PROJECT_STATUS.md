@@ -1,8 +1,23 @@
 # JECBlog プロジェクト進捗・コードレビュー報告
 
-## 最新追記：レスポンシブ調整・日付表示の統一（2026年12月7日）
+## 最新追記：画像アップロード（プロフィール画像・記事サムネイル）（2026年12月7日）
 
-この追記を過去記録より優先する。開始時 HEAD a58f421（削除済み一覧、push済み）。本段階は未コミット。フロントエンドのみ、API・DB変更なし。
+この追記を過去記録より優先する。開始時 HEAD d39a68a（レスポンシブ・日付、push済み）。本段階は未コミット。
+
+| 機能 | 状態 | 内容 |
+| --- | --- | --- |
+| 画像 API | 実装・H2検証済み | POST /api/images（ログイン必須、2MB、JPEG/PNG/GIF/WebP をシグネチャで判定、24時間30枚）、GET /api/images/{token}（Guest 可） |
+| 保存先 | 利用者確認済み | DB の新表 jecblog_images（varbinary(max)） |
+| URL 検証 | 実装・H2検証済み | avatarUrl / coverImageUrl は HTTP/HTTPS URL または /api/images/{32桁} のみ |
+| 画面 | 実装・模擬API検証済み | プロフィール編集・記事編集に「画像をアップロード」。従来の URL 入力も可 |
+| DB移行 | **要手動実行** | [015_add_images.sql](sql/015_add_images.sql)。未実行のまま新 backend を起動すると validate で失敗する |
+
+検証結果：backend 全201件成功（追加6件）、frontend build成功、単元25件成功（追加1件）、Edgeブラウザー11スイート成功。
+詳細：[images.md](images.md)、[REST Client](images.http)。未実装：パスワード再設定（次の段階）。
+
+## 記録：レスポンシブ調整・日付表示の統一（2026年12月7日）
+
+開始時 HEAD a58f421。d39a68a でコミット・push済み。フロントエンドのみ、API・DB変更なし。
 Edge の端末エミュレーション（320/340/360/375/390/768px、mobile）で全画面を確認し、以下を修正した。
 
 | 問題 | 修正 |

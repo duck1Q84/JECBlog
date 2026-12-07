@@ -41,6 +41,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiError.of(exception.getCode(), exception.getMessage()));
     }
+    @ExceptionHandler(ImageException.class)
+    public ResponseEntity<ApiError> image(ImageException exception) {
+        return ResponseEntity.status(exception.getStatus()).body(ApiError.of(exception.getCode(), exception.getMessage()));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> uploadTooLarge(Exception exception) {
+        var error = jp.ac.jec.jecblog.service.ImageService.tooLarge();
+        return ResponseEntity.status(error.getStatus()).body(ApiError.of(error.getCode(), error.getMessage()));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    public ResponseEntity<ApiError> invalidUpload(Exception exception) {
+        return ResponseEntity.badRequest().body(ApiError.of("INVALID_REQUEST", "Invalid request body"));
+    }
+
     @ExceptionHandler(ArticleNotFoundException.class)
     public ResponseEntity<ApiError> articleNotFound(ArticleNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

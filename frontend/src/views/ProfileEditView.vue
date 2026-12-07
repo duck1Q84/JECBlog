@@ -5,12 +5,14 @@ import { useAuthStore } from '../stores/auth'
 import { updateMyProfile } from '../api/user'
 import { errorMessage } from '../api/client'
 import { isSafeImageUrl } from '../imageUrl'
+import ImageUploadButton from '../components/ImageUploadButton.vue'
 const auth = useAuthStore(), router = useRouter()
 const form = reactive({ displayName: '', bio: '', avatarUrl: '' })
 const avatarFailed = ref(false)
 const previewUrl = computed(() => isSafeImageUrl(form.avatarUrl.trim()) ? form.avatarUrl.trim() : '')
+const avatarInvalid = computed(() => !isSafeImageUrl(form.avatarUrl.trim()))
 watch(() => form.avatarUrl, () => { avatarFailed.value = false })
-const loading = ref(true), saving = ref(false), error = ref(''), ready = ref(false)
+const loading = ref(true), saving = ref(false), uploading = ref(false), error = ref(''), ready = ref(false)
 async function load() {
   loading.value = true; error.value = ''
   try {
@@ -23,6 +25,7 @@ async function load() {
   finally { loading.value = false }
 }
 async function save() {
+  if (uploading.value || avatarInvalid.value) return
   saving.value = true; error.value = ''
   try {
     auth.setProfile(await updateMyProfile({ ...form }))
@@ -40,10 +43,12 @@ onMounted(load)
       <fieldset :disabled="saving">
         <label>表示名<input v-model="form.displayName" required maxlength="100"></label>
         <label>自己紹介<textarea v-model="form.bio" maxlength="1000" rows="6"></textarea></label>
-        <label>プロフィール画像URL<input v-model="form.avatarUrl" type="url" maxlength="500" placeholder="https://example.com/avatar.png"></label>
+        <label>プロフィール画像<input v-model="form.avatarUrl" data-testid="avatar-url" type="text" inputmode="url" maxlength="500" placeholder="https://example.com/avatar.png"></label>
+        <ImageUploadButton :disabled="saving" @uploaded="form.avatarUrl = $event" @busy="uploading = $event"/>
         <div class="profile-preview" aria-label="プロフィール画像のプレビュー"><img v-if="previewUrl && !avatarFailed" class="avatar" :src="previewUrl" alt="プロフィール画像" referrerpolicy="no-referrer" @error="avatarFailed = true"><div v-else class="avatar placeholder">画像なし</div><span>{{ avatarFailed ? '画像を読み込めませんでした' : 'プレビュー' }}</span></div>
-        <p>HTTP/HTTPSの画像URLを入力してください。空欄の場合は画像なしで表示します。</p>
-        <button>{{ saving ? '保存中…' : '保存' }}</button>
+        <p>画像をアップロードするか、HTTP/HTTPSの画像URLを入力してください。空欄の場合は画像なしで表示します。</p>
+        <p v-if="avatarInvalid" class="field-error" role="alert">有効な画像URLを入力してください。</p>
+        <button :disabled="uploading || avatarInvalid">{{ saving ? '保存中…' : '保存' }}</button>
         <RouterLink v-if="!saving" to="/mypage">キャンセル</RouterLink>
       </fieldset>
     </form>

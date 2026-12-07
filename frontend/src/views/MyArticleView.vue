@@ -15,12 +15,13 @@ import ArticleThumbnail from '../components/ArticleThumbnail.vue'
 import TagPicker from '../components/TagPicker.vue'
 import UiIcon from '../components/UiIcon.vue'
 import { isSafeImageUrl } from '../imageUrl'
+import ImageUploadButton from '../components/ImageUploadButton.vue'
 import ArticleLike from '../components/ArticleLike.vue'
 import ArticleComments from '../components/ArticleComments.vue'
 const route = useRoute(), router = useRouter(), auth = useAuthStore()
 const editing = computed(() => Boolean(route.meta.edit || route.meta.create))
 const article = ref(null), categories = ref([]), tags = ref([])
-const loading = ref(true), saving = ref(false), error = ref(''), ready = ref(false), preview = ref(false), notice = ref('')
+const loading = ref(true), saving = ref(false), imageUploading = ref(false), error = ref(''), ready = ref(false), preview = ref(false), notice = ref('')
 const form = reactive({ title: '', content: '', categoryId: null, tagIds: [], status: 'DRAFT', coverImageUrl: '' })
 const classificationsLoading = ref(false), classificationsError = ref(''), classificationsReady = ref(false)
 const imageInvalid = computed(() => !isSafeImageUrl(form.coverImageUrl.trim()))
@@ -34,12 +35,12 @@ function mayLeave(to) {
     if (dirty.value && editorUserId !== null) recoveries.set(editorUserId + route.path, { form: { ...form, tagIds: [...form.tagIds] }, tags: [...tags.value] })
     return true
   }
-  if (saving.value || tagCreating.value) return false
+  if (saving.value || tagCreating.value || imageUploading.value) return false
   return !dirty.value || window.confirm('未保存の変更があります。保存せずに移動しますか？')
 }
 onBeforeRouteLeave(mayLeave)
 onBeforeRouteUpdate(mayLeave)
-function beforeUnload(event) { if (dirty.value || saving.value || tagCreating.value) { event.preventDefault(); event.returnValue = '' } }
+function beforeUnload(event) { if (dirty.value || saving.value || tagCreating.value || imageUploading.value) { event.preventDefault(); event.returnValue = '' } }
 window.addEventListener('beforeunload', beforeUnload)
 onBeforeUnmount(() => { generation++; window.removeEventListener('beforeunload', beforeUnload) })
 async function load() {
@@ -74,12 +75,12 @@ async function loadClassifications(current = generation) {
   finally { if (current === generation) classificationsLoading.value = false }
 }
 async function save(status) {
-  if (saving.value || tagCreating.value || !ready.value || !classificationsReady.value || classificationsLoading.value) return
+  if (saving.value || tagCreating.value || imageUploading.value || !ready.value || !classificationsReady.value || classificationsLoading.value) return
   error.value = ''
   if (!form.title.trim() || form.title.trim().length > 50 || !form.content.trim() || form.content.length > 100000) {
     error.value = 'タイトル（1〜50文字）と本文（1〜100000文字）を入力してください。'; return
   }
-  if (imageInvalid.value) { error.value = '画像URLは1000文字以内の有効なHTTP/HTTPSアドレスを入力してください。'; return }
+  if (imageInvalid.value) { error.value = '画像URLが正しくありません。画像をアップロードするか、1000文字以内の有効なHTTP/HTTPSアドレスを入力してください。'; return }
   const tagIds = [...new Set(form.tagIds)]
   if (tagIds.length > 20 || tagIds.some(id => !tags.value.some(t => t.id === id)) ||
       (form.categoryId !== null && !categories.value.some(c => c.id === form.categoryId))) {
@@ -142,9 +143,10 @@ watch(() => route.fullPath, load, { immediate: true })
               <section class="editor-card" aria-labelledby="article-cover">
                 <div class="section-heading"><h2 id="article-cover"><UiIcon name="image"/>サムネイル画像 <span class="optional-mark">任意</span></h2></div>
                 <div class="cover-layout">
-                  <div><label class="field-label">画像URL<input v-model="form.coverImageUrl" data-testid="cover-url" type="url" maxlength="1000" placeholder="https://example.com/image.jpg"></label>
-                    <p class="field-hint">HTTP / HTTPSの画像URLを指定できます。</p>
-                    <p v-if="imageInvalid" role="alert">有効なHTTP/HTTPS画像URLを入力してください。</p>
+                  <div><ImageUploadButton :disabled="saving" @uploaded="form.coverImageUrl = $event" @busy="imageUploading = $event"/>
+                    <label class="field-label">画像URL<input v-model="form.coverImageUrl" data-testid="cover-url" type="text" inputmode="url" maxlength="1000" placeholder="https://example.com/image.jpg"></label>
+                    <p class="field-hint">画像をアップロードするか、HTTP / HTTPSの画像URLを指定できます。</p>
+                    <p v-if="imageInvalid" role="alert">有効な画像URLを入力してください。</p>
                     <button class="quiet-button" type="button" @click="form.coverImageUrl = ''">画像をクリア</button>
                   </div>
                   <div class="cover-preview"><ArticleThumbnail :url="form.coverImageUrl.trim()"/></div>
@@ -159,9 +161,9 @@ watch(() => route.fullPath, load, { immediate: true })
                 <p class="save-state" role="status">{{ saving ? '保存中…' : dirty ? '変更はまだ保存されていません。' : '編集内容を確認して保存してください。' }}</p>
                 <p v-if="error" class="action-error">{{ error }}</p>
                 <div class="editor-actions">
-                  <button class="secondary-button" type="button" data-testid="draft" :disabled="!classificationsReady || classificationsLoading || tagCreating" @click="save('DRAFT')"><UiIcon name="save"/>下書き保存</button>
-                  <button class="primary-button" type="button" data-testid="publish" :disabled="!classificationsReady || classificationsLoading || tagCreating" @click="save('PUBLISHED')"><UiIcon name="send"/>公開する</button>
-                  <button v-if="route.meta.edit" class="secondary-button" type="submit" :disabled="!classificationsReady || classificationsLoading || tagCreating">変更を保存</button>
+                  <button class="secondary-button" type="button" data-testid="draft" :disabled="!classificationsReady || classificationsLoading || tagCreating || imageUploading" @click="save('DRAFT')"><UiIcon name="save"/>下書き保存</button>
+                  <button class="primary-button" type="button" data-testid="publish" :disabled="!classificationsReady || classificationsLoading || tagCreating || imageUploading" @click="save('PUBLISHED')"><UiIcon name="send"/>公開する</button>
+                  <button v-if="route.meta.edit" class="secondary-button" type="submit" :disabled="!classificationsReady || classificationsLoading || tagCreating || imageUploading">変更を保存</button>
                   <button class="quiet-button cancel-button" type="button" @click="router.push(route.meta.create ? '/mypage' : '/articles/' + article.id)">キャンセル</button>
                 </div>
               </section>

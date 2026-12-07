@@ -1,0 +1,56 @@
+# Manual requests for image upload. Replace {{token}} with a JWT from POST /api/auth/login.
+# Put any small PNG next to this file as sample.png (do not commit personal photos).
+@baseUrl = http://localhost:8080
+@token = paste-access-token-here
+
+### Upload -> 201 { url: "/api/images/<32 hex>", contentType, size }
+POST {{baseUrl}}/api/images
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=JECBlogBoundary
+
+--JECBlogBoundary
+Content-Disposition: form-data; name="file"; filename="sample.png"
+Content-Type: image/png
+
+< ./sample.png
+--JECBlogBoundary--
+
+### Not an image (signature check) -> 415 IMAGE_TYPE_UNSUPPORTED
+POST {{baseUrl}}/api/images
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=JECBlogBoundary
+
+--JECBlogBoundary
+Content-Disposition: form-data; name="file"; filename="fake.png"
+Content-Type: image/png
+
+<svg xmlns="http://www.w3.org/2000/svg"></svg>
+--JECBlogBoundary--
+
+### Without login -> 401
+POST {{baseUrl}}/api/images
+Content-Type: multipart/form-data; boundary=JECBlogBoundary
+
+--JECBlogBoundary
+Content-Disposition: form-data; name="file"; filename="sample.png"
+Content-Type: image/png
+
+< ./sample.png
+--JECBlogBoundary--
+
+### Fetch (no login) -> 200 image; paste the url returned above
+GET {{baseUrl}}/api/images/00000000000000000000000000000000
+
+### Use as avatar -> 200
+PUT {{baseUrl}}/api/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "displayName": "Alice", "avatarUrl": "/api/images/00000000000000000000000000000000" }
+
+### Other relative path -> 400
+PUT {{baseUrl}}/api/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "displayName": "Alice", "avatarUrl": "/api/users/me" }

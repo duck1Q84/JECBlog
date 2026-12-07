@@ -25,6 +25,10 @@ const messages = {
   TAG_NAME_EXISTS: 'このタグ名は既に使われています。', TAG_SLUG_EXISTS: 'この slug は既に使われています。',
   CATEGORY_PROTECTED: '「その他」カテゴリは削除済みカテゴリの記事の移動先のため、削除や名前の変更はできません。',
   FALLBACK_SLUG_TAKEN: '「その他」カテゴリを自動作成できません。slug「other」を別のカテゴリが使っています。先に「その他」カテゴリを作成するか、その slug を変更してください。',
+  IMAGE_REQUIRED: '画像ファイルを選択してください。', IMAGE_TOO_LARGE: '画像は2MB以下にしてください。',
+  IMAGE_TYPE_UNSUPPORTED: 'JPEG・PNG・GIF・WebP形式の画像を選択してください。',
+  IMAGE_QUOTA_EXCEEDED: '画像のアップロードは24時間で30枚までです。時間をおいて再試行してください。',
+  IMAGE_NOT_FOUND: '画像が見つかりません。',
   FORBIDDEN: 'この操作を行う権限がありません。', UNAUTHORIZED: 'ログインが必要です。もう一度ログインしてください。',
   INVALID_CREDENTIALS: 'メールアドレスまたはパスワードが正しくありません。',
   EMAIL_ALREADY_EXISTS: 'このメールアドレスは既に登録されています。',
@@ -38,6 +42,7 @@ export function errorMessage(error) {
   if (status === 401) return messages.UNAUTHORIZED
   if (status === 403) return messages.FORBIDDEN
   if (status === 404) return '対象のデータが見つかりません。'
+  if (status === 413) return messages.IMAGE_TOO_LARGE
   if (status === 400 || status === 422) return messages.INVALID_REQUEST
   if (status === 409) return 'データが競合しています。内容を確認してください。'
   return messages.INTERNAL_ERROR

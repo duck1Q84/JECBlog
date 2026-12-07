@@ -22,14 +22,20 @@ const articles = Array.from({ length: 13 }, (_, i) => ({
 }))
 let fail = false, latestQuery = null
 let profileFailure = false
+const imageUploads = []
 let user = {id:1,email:'alice@example.test',displayName:'Alice',bio:'技術の学びを共有しています。',avatarUrl:null,role:'USER'}
 const comments = [{id:1,articleId:1,content:'[deleted]',hidden:true,author:null,parentCommentId:null,createdAt:'2026-11-19T09:00:00'}, {id:2,articleId:1,content:'返信は引き続き表示されます。',hidden:false,author:{id:2,displayName:'Bob'},parentCommentId:1,createdAt:'2026-11-19T10:00:00'}]
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
   res.setHeader('Cache-Control', 'no-store')
   if(url.pathname==='/fixture-image.png') { res.setHeader('Content-Type','image/png');return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZkAAAAASUVORK5CYII=','base64')); }
+  if(url.pathname==='/api/images/'+'cd'.repeat(16)) { res.setHeader('Content-Type','image/png');return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZkAAAAASUVORK5CYII=','base64')); }
   if (url.pathname.startsWith('/api/')) {
     res.setHeader('Content-Type', 'application/json')
+    if (url.pathname === '/api/images' && req.method === 'POST') {
+      for await (const chunk of req) imageUploads.push({auth:req.headers.authorization,type:req.headers['content-type'],size:chunk.length})
+      res.statusCode=201;return res.end(JSON.stringify({url:'/api/images/'+'cd'.repeat(16),contentType:'image/png',size:68}))
+    }
     if (url.pathname === '/api/users/me') {
       if(req.method === 'PUT') {let body='';for await(const chunk of req)body+=chunk;if(profileFailure){res.statusCode=500;return res.end('{}')}user={...user,...JSON.parse(body)}}
       return res.end(JSON.stringify(user))
@@ -144,8 +150,20 @@ try {
   await evaluate("document.querySelector('main form').requestSubmit()")
   await until(()=>evaluate("location.pathname === '/mypage' && !!document.querySelector('.profile-card')"),'profile saved')
   assert.ok(await evaluate("document.querySelector('.profile-card').textContent.includes('変更した表示名')"))
+  // Avatar upload: the returned server path fills the field, previews, saves and shows on My Page.
+  const avatarFile=join(profile,'avatar.png');await writeFile(avatarFile,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZkAAAAASUVORK5CYII=','base64'))
+  await send('Page.navigate',{url:origin+'/profile/edit'})
+  await until(()=>evaluate('!!document.querySelector("[data-testid=image-file]")'),'profile upload ready')
+  const fileInput=await send('Runtime.evaluate',{expression:'document.querySelector("[data-testid=image-file]")'})
+  await send('DOM.setFileInputFiles',{files:[avatarFile],objectId:fileInput.result.objectId})
+  await until(()=>evaluate('document.querySelector("[data-testid=avatar-url]").value==="/api/images/'+'cd'.repeat(16)+'"'),'avatar uploaded')
+  await until(()=>evaluate('document.querySelector(".profile-preview img")?.naturalWidth>0'),'avatar preview')
+  assert.equal(imageUploads.length>0,true);assert.equal(imageUploads[0].auth,'Bearer fixture-token');assert.match(imageUploads[0].type,/^multipart\/form-data; boundary=/)
+  await evaluate("document.querySelector('main form').requestSubmit()")
+  await until(()=>evaluate("location.pathname === '/mypage' && document.querySelector('.profile-card img.avatar')?.naturalWidth>0"),'avatar on my page')
+  assert.equal(user.avatarUrl,'/api/images/'+'cd'.repeat(16))
   assert.equal(errors.length,0,JSON.stringify(errors))
-  console.log('PASS: 9 pages at 1440/1280/768/390; no horizontal overflow; single Header; deleted reply retained; profile save/error retention. Fixture APIs only.')
+  console.log('PASS: 9 pages at 1440/1280/768/390; no horizontal overflow; single Header; deleted reply retained; profile save/error retention, avatar upload. Fixture APIs only.')
   console.log('Screenshots: '+artifacts)
 } finally {
   if (ws?.readyState === 1) { ws.send(JSON.stringify({ id: ++sequence, method: 'Browser.close' })); ws.close() }

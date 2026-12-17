@@ -32,7 +32,7 @@ onMounted(() => load())
         <div v-else class="avatar placeholder" aria-label="画像なし">画像なし</div>
         <h2>{{ auth.user.displayName }}</h2><p>{{ auth.user.email }}</p>
         <p class="multiline">{{ auth.user.bio || '自己紹介はまだありません' }}</p>
-        <p>権限：{{ auth.user.role === 'USER' ? '一般ユーザー' : '不明' }}</p>
+        <p data-testid="mypage-role">権限：{{ { USER: '一般ユーザー', ADMIN: '管理者' }[auth.user.role] ?? '不明' }}</p>
         <RouterLink to="/profile/edit">プロフィールを編集する</RouterLink>
         <RouterLink v-if="auth.user.role === 'ADMIN'" class="admin-entry" to="/admin">管理者ダッシュボード</RouterLink>
       </section>

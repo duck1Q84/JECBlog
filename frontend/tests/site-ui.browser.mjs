@@ -162,8 +162,14 @@ try {
   await evaluate("document.querySelector('main form').requestSubmit()")
   await until(()=>evaluate("location.pathname === '/mypage' && document.querySelector('.profile-card img.avatar')?.naturalWidth>0"),'avatar on my page')
   assert.equal(user.avatarUrl,'/api/images/'+'cd'.repeat(16))
+  // Role label on My Page: USER and ADMIN both have a Japanese name (ADMIN used to show 「不明」).
+  assert.equal(await evaluate("document.querySelector('[data-testid=mypage-role]').textContent.trim()"),'権限：一般ユーザー')
+  user={...user,role:'ADMIN'}
+  await send('Page.navigate',{url:origin+'/mypage'})
+  await until(()=>evaluate("!!document.querySelector('.profile-card .admin-entry')"),'admin entry on my page')
+  assert.equal(await evaluate("document.querySelector('[data-testid=mypage-role]').textContent.trim()"),'権限：管理者')
   assert.equal(errors.length,0,JSON.stringify(errors))
-  console.log('PASS: 9 pages at 1440/1280/768/390; no horizontal overflow; single Header; deleted reply retained; profile save/error retention, avatar upload. Fixture APIs only.')
+  console.log('PASS: 9 pages at 1440/1280/768/390; no horizontal overflow; single Header; deleted reply retained; profile save/error retention, avatar upload, role label. Fixture APIs only.')
   console.log('Screenshots: '+artifacts)
 } finally {
   if (ws?.readyState === 1) { ws.send(JSON.stringify({ id: ++sequence, method: 'Browser.close' })); ws.close() }
